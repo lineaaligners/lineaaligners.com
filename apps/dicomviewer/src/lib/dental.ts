@@ -12,7 +12,9 @@ const dpr = () => window.devicePixelRatio || 1;
 class Pane {
   zoom = 1; panX = 0; panY = 0; base = 1; img: Slice | null = null; key = ''; title = ''; hover = '';
   measures: Measure[] = []; draft: Measure | null = null;
-  private ctx: CanvasRenderingContext2D; private off = document.createElement('canvas');
+  private ctx: CanvasRenderingContext2D; private off = document.createElement('canvas'); private lastImg: Slice | null = null; private lastWin = ''; private queued = 0; private wheelSum = 0;
+  /** draws on the next animation frame; many calls in one frame become one draw */
+  schedule() { if (!this.queued) this.queued = requestAnimationFrame(() => { this.queued = 0; this.draw(); }); }
   constructor(public canvas: HTMLCanvasElement, public kind: Kind, private host: Dental) { this.ctx = canvas.getContext('2d')!; this.bind(); }
 
   matrix(): DOMMatrix {
@@ -32,11 +34,17 @@ class Pane {
     const g = this.img; if (!g) return;
     const r = this.canvas.getBoundingClientRect(), k = dpr(), w = Math.max(2, Math.round(r.width * k)), h = Math.max(2, Math.round(r.height * k));
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
-    if (this.off.width !== g.w || this.off.height !== g.h) { this.off.width = g.w; this.off.height = g.h; }
-    const octx = this.off.getContext('2d')!, id = octx.createImageData(g.w, g.h), out = new Uint32Array(id.data.buffer);
-    const { c, w: ww } = this.host.win, lo = c - ww / 2, f = 255 / ww, inv = this.host.invert;
-    for (let i = 0; i < out.length; i++) { let v = (g.data[i] - lo) * f; v = v < 0 ? 0 : v > 255 ? 255 : v | 0; if (inv) v = 255 - v; out[i] = 0xff000000 | (v << 16) | (v << 8) | v; }
-    octx.putImageData(id, 0, 0);
+    // re-window the pixels only when the image, window or invert changed (not on hover, pan or zoom)
+    const { c, w: ww } = this.host.win, inv = this.host.invert;
+    if (this.lastImg !== g || this.lastWin !== `${c}|${ww}|${inv}`) {
+      if (this.off.width !== g.w || this.off.height !== g.h) { this.off.width = g.w; this.off.height = g.h; }
+      const octx = this.off.getContext('2d')!, id = octx.createImageData(g.w, g.h), out = new Uint32Array(id.data.buffer);
+      const lo = c - ww / 2, f = 255 / ww, lut = new Uint32Array(256);
+      for (let v = 0; v < 256; v++) { const u = inv ? 255 - v : v; lut[v] = 0xff000000 | (u << 16) | (u << 8) | u; }
+      const d = g.data;
+      for (let i = 0; i < out.length; i++) { const v = (d[i] - lo) * f; out[i] = lut[v < 0 ? 0 : v > 255 ? 255 : v | 0]; }
+      octx.putImageData(id, 0, 0); this.lastImg = g; this.lastWin = `${c}|${ww}|${inv}`;
+    }
     const ctx = this.ctx, M = this.matrix();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
     ctx.setTransform(M); ctx.imageSmoothingEnabled = this.base * this.zoom * g.sx < 4; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(this.off, 0, 0);
@@ -67,10 +75,10 @@ class Pane {
     cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('wheel', e => {
       if (!this.img) return; e.preventDefault();
-      if (!e.ctrlKey && !e.metaKey) { host.wheel(this, e.deltaY > 0 ? -1 : 1, e.shiftKey); return; }
+      if (!e.ctrlKey && !e.metaKey) { this.wheelSum += e.deltaY > 0 ? -1 : 1; const along = e.shiftKey; host.later(() => { const n = this.wheelSum; this.wheelSum = 0; if (n) host.wheel(this, n, along); }); return; }
       const r = cv.getBoundingClientRect(), k = dpr(), px = (e.clientX - r.left) * k - cv.width / 2, py = (e.clientY - r.top) * k - cv.height / 2;
       const z = Math.max(0.3, Math.min(40, this.zoom * Math.exp(-e.deltaY * 0.004))), q = z / this.zoom;
-      this.panX = px - q * (px - this.panX); this.panY = py - q * (py - this.panY); this.zoom = z; this.draw();
+      this.panX = px - q * (px - this.panX); this.panY = py - q * (py - this.panY); this.zoom = z; this.schedule();
     }, { passive: false });
     cv.addEventListener('pointerdown', e => {
       if (!this.img) return; cv.setPointerCapture(e.pointerId);
@@ -80,10 +88,10 @@ class Pane {
       if (tool === 'len' || tool === 'box') this.draft = { type: tool, a: this.toImage(e), b: this.toImage(e), key: this.key };
       const move = (ev: PointerEvent) => {
         const dx = ev.clientX - sx, dy = ev.clientY - sy;
-        if (tool === 'wl') { const f = host.range / 700; host.win = { c: w0.c + dy * f, w: Math.max(1, w0.w + dx * f) }; host.redraw(); }
-        else if (tool === 'pan') { this.panX = p0.x + dx * dpr(); this.panY = p0.y + dy * dpr(); this.draw(); }
-        else if (tool === 'nav') host.dragTo(this, this.toImage(ev));
-        else if (this.draft) { this.draft.b = this.toImage(ev); this.draw(); }
+        if (tool === 'wl') { const f = host.range / 700; host.win = { c: w0.c + dy * f, w: Math.max(1, w0.w + dx * f) }; host.scheduleRedraw(); }
+        else if (tool === 'pan') { this.panX = p0.x + dx * dpr(); this.panY = p0.y + dy * dpr(); this.schedule(); }
+        else if (tool === 'nav') { const pt = this.toImage(ev); host.later(() => host.dragTo(this, pt)); }
+        else if (this.draft) { this.draft.b = this.toImage(ev); this.schedule(); }
       };
       const up = () => {
         cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up);
@@ -96,7 +104,7 @@ class Pane {
       if (!this.img || e.buttons) return;
       const p = this.toImage(e), x = Math.floor(p.x), y = Math.floor(p.y), g = this.img;
       const h = x >= 0 && y >= 0 && x < g.w && y < g.h ? `${host.labels.value} ${Math.round(g.data[y * g.w + x])}` : '';
-      if (h !== this.hover) { this.hover = h; this.draw(); }
+      if (h !== this.hover) { this.hover = h; this.schedule(); }
     });
     cv.addEventListener('pointerleave', () => { if (this.hover) { this.hover = ''; this.draw(); } });
     cv.addEventListener('dblclick', () => host.finishDrawing());
@@ -142,6 +150,10 @@ export class Dental {
     this.redraw(); this.onChange();
   }
   redraw() { for (const p of Object.values(this.panes)) p.draw(); }
+  scheduleRedraw() { for (const p of Object.values(this.panes)) p.schedule(); }
+  private pending: (() => void) | null = null; private frame = 0;
+  /** runs only the latest of many calls per animation frame (curve drags, scrubbing) */
+  later(fn: () => void) { this.pending = fn; if (!this.frame) this.frame = requestAnimationFrame(() => { this.frame = 0; const f = this.pending; this.pending = null; f?.(); }); }
   private touchCurve() { this.dirtyCurve = true; this.refresh(); }
   private touchPano() { this.dirtyPano = true; this.refresh(); }
 

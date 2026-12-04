@@ -81,12 +81,15 @@ export function groupInstances(list: Instance[]): Study[] {
   return [...studies.values()];
 }
 
+const HEAD = 64 * 1024;
 /** Reads headers of every non-raster file. Raster files are handled by the caller (needs a canvas). */
 export async function readDicomFiles(files: SourceFile[], onProgress?: (done: number, total: number) => void): Promise<{ instances: Instance[]; skipped: number }> {
   const instances: Instance[] = []; let skipped = 0, done = 0;
   const todo = files.filter(f => !IGNORE.test(f.name) && !isRaster(f.name) && f.blob.size > 132);
   for (const f of todo) {
-    const inst = readHeader(await f.blob.arrayBuffer(), f.blob, f.name);
+    // the header is at the start of the file: read 64 KB first, the whole file only if that is not enough
+    let inst = f.blob.size > HEAD ? readHeader(await f.blob.slice(0, HEAD).arrayBuffer(), f.blob, f.name) : null;
+    if (!inst) inst = readHeader(await f.blob.arrayBuffer(), f.blob, f.name);
     if (inst) instances.push(inst); else if (!/DICOMDIR$/i.test(f.name)) skipped++;
     if (++done % 16 === 0) onProgress?.(done, todo.length);
   }
