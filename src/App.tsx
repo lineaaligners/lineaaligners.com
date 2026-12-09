@@ -37,6 +37,9 @@ const App: React.FC = () => {
     try {
       const saved = localStorage.getItem('linea-lang');
       if (saved === 'en' || saved === 'sq') return saved;
+      // Search engines and AI crawlers get the Albanian page, matching the
+      // static HTML, <html lang="sq"> and the Albanian FAQ schema.
+      if (/bot|crawl|spider|slurp|google|bing|gpt|claude|perplexity/i.test(navigator.userAgent || '')) return 'sq';
       const nav = (navigator.language || '').toLowerCase();
       if (nav.startsWith('sq')) return 'sq';
     } catch { /* SSR / privacy mode */ }
@@ -92,8 +95,8 @@ const App: React.FC = () => {
   useEffect(() => {
     document.documentElement.lang = language;
     document.title = language === 'en'
-      ? 'Clear Aligners in Pejë, Kosovo | Linea Aligners — Invisible Teeth Straightening'
-      : 'Aligner Transparentë në Pejë, Kosovë | Linea Aligners — Drejtimi i Dhëmbëve pa Tela';
+      ? 'Clear Aligners in Pejë, Kosovo | Linea Aligners'
+      : 'Aligner Transparentë në Pejë, Kosovë | Linea Aligners';
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
       metaDesc.setAttribute('content', language === 'en'
