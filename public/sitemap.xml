@@ -55,4 +55,10 @@
     <xhtml:link rel="alternate" hreflang="de-CH" href="https://www.lineaaligners.com/ch/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.lineaaligners.com/en/"/>
   </url>
+  <url>
+    <loc>https://www.lineaaligners.com/mouthguard/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
 </urlset>
