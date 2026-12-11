@@ -507,6 +507,9 @@ function App(){
   const [cur,setCur]=useState(7);
   const [total,setTotal]=useState(20);
   const [nextDays,setNextDays]=useState(4);
+  const TKEY=(DEMO?'demo_':'')+'linea_tabs';
+  const [tb,setTabsSt]=useState(()=>{try{return JSON.parse(localStorage.getItem(TKEY))||{left:null,mins:15,end:null,log:[]}}catch(e){return{left:null,mins:15,end:null,log:[]}}});
+  const setTabs=f=>setTabsSt(prev=>{const n=typeof f==='function'?f(prev):f;try{localStorage.setItem(TKEY,JSON.stringify(n))}catch(e){}return n});
   const [tipOpen,setTipOpen]=useState(null);const [postOpen,setPostOpen]=useState(null);
   const [calOff,setCalOff]=useState(0);const [statMode,setStatMode]=useState('week');
   const [apptDays,setApptDays]=useState(9);
@@ -547,6 +550,8 @@ function App(){
   const [outSince,setOutSince]=useState(null);
   const [wearMap,setWearMap]=useState({});
   const [nowTick,setNowTick]=useState(Date.now());
+  useEffect(()=>{if(tb.end&&tb.end<=nowTick&&!tb.doneShown){setTabs(t=>({...t,doneShown:true}));try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+    try{if(Notification.permission==='granted')navigator.serviceWorker.getRegistration().then(r=>r&&r.showNotification('Linea',{body:lang==='sq'?'Pastrimi mbaroi — shpëlaji maskerinat me ujë dhe vendosi.':'Cleaning done — rinse your aligners and put them back in.',icon:'/icons/icon-192.png'}))}catch(e){}}},[nowTick,tb.end]);
   const [camOpen,setCamOpen]=useState(false);
   const [chatMsgs,setChatMsgs]=useState([]);
   const [chatText,setChatText]=useState('');
@@ -558,7 +563,7 @@ function App(){
     return()=>{SUPA.removeChannel(ch)};
   },[patientId]);
   useEffect(()=>{const b=chatBox.current;if(b)b.scrollTop=b.scrollHeight},[chatMsgs.length,tab]);
-  useEffect(()=>{if(!outSince)return;setNowTick(Date.now());const iv=setInterval(()=>setNowTick(Date.now()),1000);return()=>clearInterval(iv)},[outSince]);
+  useEffect(()=>{const soak=tb.end&&tb.end>Date.now();setNowTick(Date.now());const iv=setInterval(()=>setNowTick(Date.now()),(outSince||soak)?1000:30000);return()=>clearInterval(iv)},[outSince,tb.end]);
   useEffect(()=>{
     if(!patientId)return;
     SUPA.from('patients').select('aligner_out_since').eq('id',patientId).single().then(({data})=>{if(data&&data.aligner_out_since)setOutSince(new Date(data.aligner_out_since))});
@@ -1293,13 +1298,51 @@ function App(){
       h('div',{style:{display:'flex',gap:10,marginTop:24,flexWrap:'wrap'}},
         h('button',{className:'btn btn-secondary',onClick:()=>{setPostOpen(null);setTab('help')}},h('i',{className:'ph ph-chat-circle'}),lang==='sq'?'Pyet ekipin':'Ask the team'),
         postOpen<POSTS.length-1&&h('button',{className:'btn btn-primary',onClick:()=>{setPostOpen(postOpen+1);try{document.scrollingElement.scrollTop=0}catch(e){}}},lang==='sq'?'Artikulli tjetër':'Next article',h('i',{className:'ph ph-arrow-right'})))))})();
+
+  // ── Retainer/aligner cleaning tablets: soak countdown + box counter ──
+  const sqT=lang==='sq';
+  const soakLeft=tb.end?Math.max(0,tb.end-nowTick):0;
+  const soaking=tb.end&&soakLeft>0;
+  const startSoak=()=>{if(tb.left!=null&&tb.left<=0)return;setTabs(t=>({...t,left:t.left==null?null:t.left-1,end:Date.now()+t.mins*60000,doneShown:false,log:[...(t.log||[]).slice(-60),Date.now()]}));try{Notification.permission==='default'&&Notification.requestPermission()}catch(e){}};
+  const stopSoak=()=>setTabs(t=>({...t,end:null}));
+  const mmss=ms=>{const x=Math.ceil(ms/1000);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+  const usedToday=(tb.log||[]).some(x=>new Date(x).toDateString()===new Date(nowTick).toDateString());
+  const low=tb.left!=null&&tb.left<=5;
+  const orderHref='https://wa.me/38349772307?text='+encodeURIComponent((sqT?'Përshëndetje! Dua të porosis tabletat pastruese Linea.':'Hi! I would like to order Linea cleaning tablets.')+(fullName?' — '+fullName:''));
+  const TR=34,TC=2*Math.PI*TR;
+  const tabletCard=h('div',{className:'card fade-up',style:{padding:'var(--space-5)',gap:'var(--space-4)'}},
+    h('div',{style:{display:'flex',alignItems:'center',gap:14}},
+      h('div',{style:{position:'relative',width:80,height:80,flex:'none'}},
+        h('svg',{viewBox:'0 0 80 80',width:80,height:80,style:{transform:'rotate(-90deg)'}},
+          h('circle',{cx:40,cy:40,r:TR,fill:'none',stroke:'rgba(255,255,255,.08)',strokeWidth:7}),
+          h('circle',{cx:40,cy:40,r:TR,fill:'none',stroke:soaking?'#7dd3fc':(low?'#f5b942':'var(--color-accent-400)'),strokeWidth:7,strokeLinecap:'round',strokeDasharray:TC,
+            strokeDashoffset:soaking?TC*(soakLeft/(tb.mins*60000)):TC*(1-Math.min(1,(tb.left??30)/30)),style:{transition:'stroke-dashoffset .6s'}})),
+        h('div',{style:{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center'}},
+          soaking?h('b',{style:{fontSize:17,fontVariantNumeric:'tabular-nums'}},mmss(soakLeft))
+            :[h('b',{key:'n',style:{fontSize:22,lineHeight:1}},tb.left==null?'—':tb.left),h('span',{key:'l',style:{fontSize:9,opacity:.6,letterSpacing:'.08em'}},sqT?'NË KUTI':'IN BOX')])),
+      h('div',{style:{flex:1,minWidth:0}},
+        h('p',{style:{margin:0,fontSize:16,fontWeight:600}},soaking?(sqT?'Maskerinat po pastrohen…':'Aligners soaking…'):(sqT?'Tableta pastruese':'Cleaning tablets')),
+        h('p',{style:{margin:'3px 0 0',fontSize:13,opacity:.65}},
+          soaking?(sqT?'Mos i nxjerr para kohe. Të njoftojmë kur mbaron.':'Leave them in. We’ll let you know when done.')
+          :tb.left==null?(sqT?'Shto kutinë kur i blen, e ne i numërojmë.':'Add your box and we’ll count them for you.')
+          :tb.left<=0?(sqT?'Kutia u mbarua.':'Your box is empty.')
+          :(usedToday?(sqT?'✓ Sot i ke pastruar. ':'✓ Cleaned today. '):'')+(low?(sqT?'Po mbarojnë — porosit tjetrën.':'Running low — reorder soon.'):(sqT?'Edhe '+tb.left+' ditë pastrimi.':tb.left+' days of cleaning left.'))))),
+    soaking?h('button',{className:'btn btn-secondary',onClick:stopSoak,style:{justifyContent:'center'}},h('i',{className:'ph ph-stop-circle'}),sqT?'Ndal':'Stop')
+    :tb.left==null?h('button',{className:'btn btn-primary',onClick:()=>setTabs(t=>({...t,left:30})),style:{justifyContent:'center'}},h('i',{className:'ph ph-package'}),sqT?'Bleva kutinë (30 tableta)':'I bought a box (30 tablets)')
+    :h('div',{style:{display:'flex',gap:8}},
+      tb.left>0&&h('button',{className:'btn btn-primary',onClick:startSoak,style:{flex:1,justifyContent:'center',padding:'13px'}},h('i',{className:'ph ph-drop-half'}),(sqT?'Fillo pastrimin':'Start cleaning')+' · '+tb.mins+' min'),
+      (low||tb.left<=0)&&h('a',{className:'btn '+(tb.left<=0?'btn-primary':'btn-secondary'),href:orderHref,target:'_blank',rel:'noopener noreferrer',style:{flex:tb.left<=0?1:'none',justifyContent:'center'}},h('i',{className:'ph ph-whatsapp-logo'}),sqT?'Porosit':'Order')),
+    !soaking&&tb.left!=null&&h('div',{style:{display:'flex',gap:14,fontSize:12,opacity:.6,flexWrap:'wrap'}},
+      h('button',{onClick:()=>setTabs(t=>({...t,left:(t.left||0)+30})),style:{background:'none',border:0,color:'inherit',font:'inherit',cursor:'pointer',padding:0}},'+ '+(sqT?'Kuti e re (30)':'New box (30)')),
+      h('button',{onClick:()=>{const v=prompt(sqT?'Sa minuta qëndrojnë në ujë me tabletë?':'How many minutes do they soak?',tb.mins);const n=parseInt(v);if(n>0&&n<=60)setTabs(t=>({...t,mins:n}))},style:{background:'none',border:0,color:'inherit',font:'inherit',cursor:'pointer',padding:0}},(sqT?'Koha: ':'Time: ')+tb.mins+' min ✎'),
+      h('button',{onClick:()=>{const v=prompt(sqT?'Sa tableta ke në kuti?':'How many tablets are left?',tb.left);const n=parseInt(v);if(n>=0&&n<=200)setTabs(t=>({...t,left:n}))},style:{background:'none',border:0,color:'inherit',font:'inherit',cursor:'pointer',padding:0}},(sqT?'Ndrysho numrin':'Edit count')+' ✎')));
   const Dashboard=h('div',{style:{display:'flex',flexDirection:'column',gap:'var(--space-8)'}},
     h('div',{className:'fade-up'},
       h('h1',{style:{fontSize:28,fontWeight:600,letterSpacing:'-.02em'}},`${greet}, ${fname} 👋`),
       h('p',{style:{opacity:.65,fontSize:16,margin:0}},t.subtitle),
       h('p',{style:{color:'var(--color-accent-2-400)',fontSize:14,fontWeight:600,margin:'6px 0 0'}},motiv)),
     finished?retainerCard:wearCard,
-    tipsSection,tipDlg,blogSection,postDlg,
+    tabletCard,tipsSection,tipDlg,blogSection,postDlg,
     nextDays<=1&&h('div',{className:'fade-up card',style:{flexDirection:'row',alignItems:'center',gap:'var(--space-3)',padding:'var(--space-4) var(--space-5)',background:'color-mix(in srgb,var(--color-accent-2-800) 55%,transparent)',border:'1px solid var(--color-accent-2-600)'}},
       h('i',{className:'ph ph-bell-ringing',style:{fontSize:22,color:'var(--color-accent-2-300)',flex:'none'}}),
       h('p',{style:{margin:0,fontSize:14,flex:1}},h('strong',null,t.reminderTitle),' — ',t.reminderBody)),
