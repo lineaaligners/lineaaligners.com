@@ -109,11 +109,12 @@ export default async function handler(req: any, res: any) {
     // 3) Daily digest to the admin's own devices: who needs a WhatsApp message today
     let adminSent = 0;
     try {
-      const { data: pts } = await supabase.from('patients').select('next_change_date, last_active_at, current_aligner, total_aligners, status');
+      const { data: pts } = await supabase.from('patients').select('next_change_date, last_active_at, current_aligner, total_aligners, status, clinic');
+      const own = (pts || []).filter((p: any) => !p.clinic || p.clinic === 'Medident');
       const now = Date.now();
-      const changeToday = (pts || []).filter((p: any) => p.next_change_date === today && p.status === 'active').length;
-      const changeTomorrow = (pts || []).filter((p: any) => p.next_change_date === tomorrow && p.status === 'active').length;
-      const inactive = (pts || []).filter((p: any) => p.status === 'active' && (!p.last_active_at || now - new Date(p.last_active_at).getTime() > 5 * 86400000)).length;
+      const changeToday = own.filter((p: any) => p.next_change_date === today && p.status === 'active').length;
+      const changeTomorrow = own.filter((p: any) => p.next_change_date === tomorrow && p.status === 'active').length;
+      const inactive = own.filter((p: any) => p.status === 'active' && (!p.last_active_at || now - new Date(p.last_active_at).getTime() > 5 * 86400000)).length;
       const { count: newLeads } = await supabase.from('leads').select('id', { count: 'exact', head: true }).eq('status', 'new');
       const parts: string[] = [];
       if (changeToday) parts.push(`${changeToday} ndërrojnë maskerinën sot`);
