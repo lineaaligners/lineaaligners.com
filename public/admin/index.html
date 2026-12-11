@@ -108,12 +108,13 @@ th{font-family:var(--font-mono);font-weight:500 !important}
 @media(max-width:640px){
   .patient-table thead{display:none}
   .patient-table,.patient-table tbody{display:block}
-  .patient-table tr{display:grid !important;grid-template-columns:1fr auto;gap:6px 12px;padding:12px 14px}
+  .patient-table tr{display:grid !important;grid-template-columns:1fr auto auto;align-items:center;gap:6px 12px;padding:12px 14px}
   .patient-table td{display:block !important;padding:0 !important}
   .patient-table td:nth-child(1){grid-column:1/2}
   .patient-table td:nth-child(6){grid-column:2/3;grid-row:1;align-self:center}
-  .patient-table td:nth-child(2){grid-column:1/3}
-  .patient-table td:nth-child(4),.patient-table td:nth-child(7){display:none !important}
+  .patient-table td:nth-child(2){grid-column:1/4}
+  .patient-table td:nth-child(4){display:none !important}
+  .patient-table td:nth-child(7){grid-column:3/4;grid-row:1}
   .patient-table td:nth-child(3),.patient-table td:nth-child(5){display:none !important}
   h1{font-size:22px !important}
 }
@@ -344,7 +345,10 @@ function App(){
   const [pdfDlg,setPdfDlg]=useState(false);
   const [allPlans,setAllPlans]=useState([]);
   const [loginInfo,setLoginInfo]=useState(null);
-  const makeLogin=async p=>{if(p.userId&&!confirm('Të krijohet fjalëkalim i ri për '+p.first+'? I vjetri nuk do të punojë më.'))return;
+  const showCreds=async p=>{const{data,error}=await SUPA.from('portal_creds').select('*').eq('patient_id',p.id).maybeSingle();
+    if(error||!data){toast(p.userId?'Fjalëkalimi s’është ruajtur — kliko 🔑 për një të ri':'S’ka llogari — kliko 🔑 për ta regjistruar');return}
+    setLoginInfo({...data,phone:p.phone,first:p.first,last:p.last})};
+  const makeLogin=async p=>{if(p.userId&&!window.confirm('Të krijohet fjalëkalim i ri për '+p.first+'? I vjetri nuk do të punojë më.'))return;
     try{const{data:{session}}=await SUPA.auth.getSession();const r=await fetch('/api/patient-login',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(session&&session.access_token)},body:JSON.stringify({patient_id:p.id})});
       const j=await r.json().catch(()=>({error:'server_error'}));if(!r.ok)throw new Error(j.error);
       setPatients(ps=>ps.map(x=>x.id===p.id?{...x,userId:'yes',email:j.email,username:j.username}:x));setSelected(s=>s&&s.id===p.id?{...s,userId:'yes',email:j.email,username:j.username}:s);setLoginInfo({...j,first:p.first,phone:p.phone})}
@@ -784,8 +788,17 @@ function App(){
                 h('td',{style:{padding:'14px 16px'}},h('span',{style:{display:'inline-flex',alignItems:'center',gap:4}},h('i',{className:'ph ph-flame',style:{color:'#ff9d4d',fontSize:12}}),p.streak)),
                 h('td',{style:{padding:'14px 16px'}},p.hasAppt?p.apptDaysAhead+'d':'—'),
                 h('td',{style:{padding:'14px 16px'}},h('span',{className:'chip',style:{background:'color-mix(in srgb,'+statusColors[p.status]+' 18%,transparent)',color:statusColors[p.status]}},p.status)),
-                h('td',{style:{padding:'14px 16px',textAlign:'right'}},
-                  p.emergencies>0&&h('i',{className:'ph ph-warning-circle',style:{color:'var(--color-danger)',fontSize:18}}))
+                h('td',{style:{padding:'14px 16px',textAlign:'right',whiteSpace:'nowrap'}},
+                  p.emergencies>0&&h('i',{className:'ph ph-warning-circle',style:{color:'var(--color-danger)',fontSize:18,marginRight:8,verticalAlign:'middle'}}),
+                  h('button',{title:'Shfaq user + password',onClick:e=>{e.stopPropagation();showCreds(p)},
+                    style:{width:34,height:34,borderRadius:8,cursor:'pointer',verticalAlign:'middle',display:'inline-flex',alignItems:'center',justifyContent:'center',marginRight:6,background:'rgba(168,169,216,.10)',border:'1px solid rgba(168,169,216,.35)',color:'var(--color-accent-300)'}},
+                    h('i',{className:'ph ph-eye',style:{fontSize:17}})),
+                  h('button',{title:p.userId?'Ka llogari në portal — kliko për fjalëkalim të ri':'Regjistro në portal',onClick:e=>{e.stopPropagation();makeLogin(p)},
+                    style:{width:34,height:34,borderRadius:8,cursor:'pointer',verticalAlign:'middle',display:'inline-flex',alignItems:'center',justifyContent:'center',
+                      background:p.userId?'color-mix(in srgb,var(--color-success) 14%,transparent)':'rgba(196,152,60,.15)',
+                      border:'1px solid '+(p.userId?'color-mix(in srgb,var(--color-success) 40%,transparent)':'rgba(196,152,60,.45)'),
+                      color:p.userId?'var(--color-success)':'var(--color-gold)'}},
+                    h('i',{className:'ph '+(p.userId?'ph-check-circle':'ph-key'),style:{fontSize:17}})))
               );
             }),
             filtered.length===0&&h('tr',null,h('td',{colSpan:7,style:{padding:40,textAlign:'center',opacity:.5}},'No patients match'))
@@ -936,6 +949,7 @@ function App(){
           h('button',{className:'btn btn-secondary',style:{fontSize:12},onClick:()=>setEditAlignerFor(selected.id)},h('i',{className:'ph ph-hash'}),'Set aligner #'),
           h('a',{href:`https://wa.me/${selected.phone.replace(/\D/g,'')}`,target:'_blank',className:'btn btn-secondary',style:{fontSize:12}},h('i',{className:'ph ph-whatsapp-logo',style:{color:'#25D366'}}),'WhatsApp'),
           h('a',{href:`tel:${selected.phone}`,className:'btn btn-secondary',style:{fontSize:12}},h('i',{className:'ph ph-phone'}),'Call'),
+          h('button',{className:'btn btn-secondary',style:{fontSize:12},onClick:()=>showCreds(selected)},h('i',{className:'ph ph-eye'}),'Shfaq user/pass'),
           h('button',{className:'btn btn-secondary',style:{fontSize:12},onClick:()=>makeLogin(selected)},h('i',{className:'ph ph-key'}),selected.userId?'Fjalëkalim i ri':'Krijo hyrjen në portal'),
           h('button',{className:'btn btn-secondary',style:{fontSize:12},onClick:()=>setEditPatientFor(true)},h('i',{className:'ph ph-pencil-simple'}),'Edit details'),
           selected.treatmentLink&&h('a',{href:selected.treatmentLink,target:'_blank',rel:'noopener noreferrer',className:'btn btn-secondary',style:{fontSize:12}},h('i',{className:'ph ph-link'}),'View treatment plan'),

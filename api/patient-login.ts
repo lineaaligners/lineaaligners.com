@@ -58,6 +58,8 @@ export default async function handler(req: any, res: any) {
       if (ee && /username/i.test(ee.message)) { upd.username = username + crypto.randomInt(10, 99); username = upd.username; ({ error: ee } = await db.from('patients').update(upd).eq('id', id)); }
       if (ee) throw ee;
     }
+    // admin-only copy so the admin can show it again later (table is RLS admins-only)
+    await db.from('portal_creds').upsert({ patient_id: id, username, email, password, updated_at: new Date().toISOString() }).then(() => {}, () => {});
     return res.json({ email, username, phone: p.phone, password });
   } catch (e: any) { return fail(res, 500, e?.message || 'error'); }
 }
