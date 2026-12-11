@@ -84,7 +84,7 @@ th{font-family:var(--font-mono);font-weight:500 !important}
 .qs-btn{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;margin-top:14px;border-radius:10px;border:1px solid var(--color-divider);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .qs-btn:hover{background:rgba(255,255,255,.08)}
 .qs-btn span{flex:1;text-align:left;opacity:.6;white-space:nowrap}
-@media(min-width:901px){.menu-btn{display:none !important}}
+@media(min-width:901px){.menu-btn,.sidebar-toggle{display:none !important}}
 .pal-bd{position:fixed;inset:0;z-index:300;background:rgba(5,6,20,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px;animation:fadeIn .15s}
 .pal{width:min(620px,100%);background:#161741;border:1px solid rgba(168,169,216,.25);border-radius:16px;box-shadow:var(--shadow-lg);overflow:hidden;animation:fadeUp .2s cubic-bezier(.16,1,.3,1)}
 .pal-in{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--color-divider)}
@@ -199,6 +199,28 @@ const initials=(f,l)=>((f||'?')[0]+(l||'')[0]||'').toUpperCase();
 // ═══════════════════════════════════════════════════════════════
 // AUTH GATE (simple PIN — for demo. Replace with real auth in prod)
 // ═══════════════════════════════════════════════════════════════
+function PinCard(){
+  const [cur,setCur]=useState('');const [a,setA]=useState('');const [b,setB]=useState('');const [msg,setMsg]=useState(null);const [busy,setBusy]=useState(false);
+  const save=async e=>{e.preventDefault();setMsg(null);
+    if(a.length<6)return setMsg({e:1,t:'Minimum 6 shifra/karaktere.'});
+    if(/^(\d)\1+$/.test(a)||'0123456789012345'.includes(a)||'9876543210987654'.includes(a))return setMsg({e:1,t:'Shumë i lehtë për t’u gjetur — zgjidh tjetër.'});
+    if(a!==b)return setMsg({e:1,t:'PIN-et nuk përputhen.'});
+    setBusy(true);
+    const{data:{session}}=await SUPA.auth.getSession();const em=session&&session.user&&session.user.email;
+    const v=await SUPA.auth.signInWithPassword({email:em,password:cur});
+    if(v.error){setBusy(false);setCur('');return setMsg({e:1,t:'PIN-i/fjalëkalimi aktual është gabim.'})}
+    const{error}=await SUPA.auth.updateUser({password:a});setBusy(false);
+    if(error)return setMsg({e:1,t:error.message});
+    setCur('');setA('');setB('');setMsg({t:'✅ PIN-i u ndryshua. Herën tjetër hyn me të.'})};
+  const inp=(v,set,ph,af)=>h('input',{className:'input pin-in',type:'password',inputMode:'numeric',autoComplete:'new-password',placeholder:ph,value:v,onChange:e=>{set(e.target.value);setMsg(null)},required:true,style:{textAlign:'center',letterSpacing:'.3em',fontSize:18}});
+  return h('form',{onSubmit:save,className:'card',style:{padding:24,display:'flex',flexDirection:'column',gap:12,maxWidth:420}},
+    h('h2',{style:{fontSize:16,fontWeight:700,margin:0,display:'flex',alignItems:'center',gap:8}},h('i',{className:'ph ph-lock-key',style:{color:'var(--color-gold)'}}),'Ndrysho PIN-in'),
+    h('p',{style:{fontSize:13,opacity:.6,margin:0}},'PIN-i zëvendëson fjalëkalimin. Të paktën 6 shifra, jo 123456 apo 111111.'),
+    inp(cur,setCur,'PIN / fjalëkalimi aktual'),inp(a,setA,'PIN i ri'),inp(b,setB,'Përsërit PIN-in e ri'),
+    msg&&h('p',{style:{fontSize:13,margin:0,color:msg.e?'#fca5a5':'var(--color-success)'}},msg.t),
+    h('button',{type:'submit',disabled:busy,className:'btn btn-gold',style:{justifyContent:'center'}},busy?'Duke ruajtur…':'Ruaj PIN-in'));
+}
+
 function AuthGate({onOk}){
   const DEF_EMAIL='genis.nallbani@lineaaligners.com';
   const saved=(()=>{try{return localStorage.getItem('linea_admin_email')}catch(e){return null}})();
@@ -877,14 +899,15 @@ function App(){
             h('div',{style:{height:8,borderRadius:8,background:'var(--color-neutral-800)',overflow:'hidden'}},h('div',{style:{height:'100%',width:(leads.length?(lc[k]||0)/leads.length*100:0)+'%',background:c,borderRadius:8,transition:'width .6s'}}))))))));
   const Settings=h('div',{style:{display:'flex',flexDirection:'column',gap:16}},
     h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Settings'),
+    h(PinCard),
     h('div',{className:'card',style:{padding:24}},
       h('h2',{style:{fontSize:16,fontWeight:700,marginBottom:16}},'Clinic'),
       h('div',{style:{display:'grid',gridTemplateColumns:'auto 1fr',gap:'12px 24px',fontSize:14}},
-        ['Name','Linea Aligners'],['Location','Rr. Bajram Kelmendi, Pejë, Kosova'],['Phone','+383 49 772 307'],['Email','info@lineaaligners.com'],['Founder','Genis Nallbani'],['Clinical Lead','Dr. Fatbardha Mustafa'],['Partner Clinic','Medident Dental Clinic']
+        [['Name','Linea Aligners'],['Location','Rr. Bajram Kelmendi, Pejë, Kosova'],['Phone','+383 49 772 307'],['Email','info@lineaaligners.com'],['Founder','Genis Nallbani'],['Clinical Lead','Dr. Fatbardha Mustafa'],['Partner Clinic','Medident Dental Clinic']]
           .map(([k,v])=>[h('p',{key:k+'k',style:{opacity:.55,fontSize:12,fontWeight:600,margin:0,textTransform:'uppercase',letterSpacing:'.08em'}},k),h('p',{key:k+'v',style:{fontWeight:600,margin:0}},v)]).flat())),
     h('div',{className:'card',style:{padding:24}},
       h('h2',{style:{fontSize:16,fontWeight:700,marginBottom:8}},'Security'),
-      h('p',{style:{opacity:.6,fontSize:13,margin:'0 0 16px'}},'Admin PIN is stored in the page code. For production, replace with a real auth system (Firebase Auth, Auth0, or Supabase).'),
+      h('p',{style:{opacity:.6,fontSize:13,margin:'0 0 16px'}},'Hyrja mbrohet nga Supabase Auth. PIN-i ruhet i enkriptuar, jo në kod.'),
       h('button',{className:'btn btn-secondary',onClick:signOut},h('i',{className:'ph ph-sign-out'}),'Sign out')));
 
   // ── PATIENT DETAIL DRAWER ──
