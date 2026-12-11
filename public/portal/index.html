@@ -175,6 +175,52 @@ main{position:relative;z-index:1}
 .tile.soft{background:radial-gradient(120% 120% at 0% 0%,#E9DDF5 0%,#C9A9EA 60%,#9D6BD6 100%);color:#24112F;border-color:transparent}
 .tile.hot .arr,.tile.soft .arr{background:#fff;color:#5A189A}
 .tile.hot small{opacity:.8}
+
+/* ════ Calm redesign layer (Apple-inspired): clarity, hierarchy, restraint ════ */
+:root{--font-body:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter Tight',system-ui,sans-serif;--font-heading:-apple-system,BlinkMacSystemFont,'SF Pro Display','Inter Tight',system-ui,sans-serif;
+  --color-text:#1D1D1F;--text-2:#6E6E73;--hair:rgba(0,0,0,.08);--color-bg:#F5F5F7}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--color-bg) !important;color:var(--color-text);font-size:17px;line-height:1.47;letter-spacing:-.022em;-webkit-font-smoothing:antialiased}
+h1{font-size:clamp(28px,6vw,34px) !important;font-weight:700 !important;letter-spacing:-.025em !important;line-height:1.15 !important}
+h2,h3{letter-spacing:-.02em}
+/* surfaces */
+.card,.tile,.dialog{background:#fff !important;border:1px solid var(--hair) !important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.04) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border-radius:20px !important}
+.dialog-backdrop{background:rgba(0,0,0,.32) !important;backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important}
+/* calm: drop decorative motion */
+.ambient,.spark,.confetti,.btn-shine::after,.auth-card::before{display:none !important}
+.pill-pulse,.logo-glow{animation:none !important;box-shadow:none !important}
+.fade-up{animation:fadeIn .25s ease both !important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+/* buttons: 44px targets, clear states */
+.btn{min-height:44px;padding:10px 18px;border-radius:12px !important;font-size:15px !important;font-weight:600;letter-spacing:-.01em;transition:background .15s,transform .1s}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:#5A189A !important;color:#fff !important;box-shadow:none !important}
+.btn-primary:hover{background:#4A1380 !important}
+.btn-secondary{background:rgba(90,24,154,.06) !important;color:#5A189A !important;border:0 !important;backdrop-filter:none !important}
+.btn-secondary:hover{background:rgba(90,24,154,.10) !important}
+.ring-btn{min-height:54px;border-radius:14px !important;font-size:17px !important}
+:focus-visible{outline:3px solid rgba(90,24,154,.45) !important;outline-offset:2px !important;border-radius:12px}
+/* inputs */
+.input{min-height:48px;font-size:17px !important;background:#fff !important;border:1px solid rgba(0,0,0,.14) !important;border-radius:12px !important;color:var(--color-text) !important;padding-top:12px !important;padding-bottom:12px !important;padding-right:14px !important}
+.input::placeholder{color:#8E8E93}
+.input:focus{border-color:#5A189A !important;box-shadow:0 0 0 4px rgba(90,24,154,.15) !important;outline:none}
+label,.field label{font-size:13px;font-weight:600;color:var(--text-2)}
+[role=alert],.error,.err{color:#C4001A !important;font-size:14px}
+/* tiles: restrained — white, one accent */
+.tile{min-height:112px;padding:16px 16px 52px !important}
+.tile>div{padding-right:4px}
+.tile b{font-size:17px !important;font-weight:600 !important}
+.tile small{letter-spacing:0 !important;text-transform:none !important;font-size:13px !important;color:var(--text-2);opacity:1 !important;margin-top:4px !important}
+.tile.hot,.tile.soft{background:#fff !important;color:var(--color-text) !important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.04) !important}
+.tile .pill{background:rgba(90,24,154,.08) !important;color:#5A189A !important;font-size:13px !important}
+.tile .arr,.tile.hot .arr,.tile.soft .arr{background:rgba(90,24,154,.08) !important;color:#5A189A !important}
+/* nav */
+.mobile-nav{background:rgba(255,255,255,.86) !important;backdrop-filter:saturate(180%) blur(20px) !important;-webkit-backdrop-filter:saturate(180%) blur(20px) !important;border-top:1px solid var(--hair) !important;box-shadow:none !important}
+.mobile-nav button{min-height:49px}
+.tag,.tag-accent{background:rgba(90,24,154,.08) !important;color:#5A189A !important;border:0 !important}
+.seg{background:rgba(118,118,128,.12) !important;border-radius:10px !important}
+.seg button.on,.seg-opt:has(input:checked){background:#fff !important;color:var(--color-text) !important;box-shadow:0 1px 3px rgba(0,0,0,.12) !important}
+.auth-card{background:#fff !important;border:1px solid var(--hair) !important;box-shadow:0 8px 40px rgba(0,0,0,.06) !important}
 </style>
 </head>
 <body>
