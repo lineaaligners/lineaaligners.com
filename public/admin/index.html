@@ -198,6 +198,20 @@ const messages=[
 // ═══════════════════════════════════════════════════════════════
 // UTIL
 // ═══════════════════════════════════════════════════════════════
+function ClinicDoctor({f,set}){
+  const inHouse=!f.clinic||f.clinic==='Medident';
+  const lbl=t=>h('label',{style:{fontSize:11,opacity:.6,fontWeight:600,textTransform:'uppercase',letterSpacing:'.08em'}},t);
+  return h('div',{style:{marginBottom:12,display:'flex',flexDirection:'column',gap:10}},
+    h('div',null,lbl('Klinika'),
+      h('div',{style:{display:'flex',gap:8,marginTop:4}},
+        h('button',{type:'button',className:'btn '+(inHouse?'btn-primary':'btn-secondary'),style:{flex:1,justifyContent:'center'},onClick:()=>{set('clinic','Medident');if(!DOCTORS.includes(f.doctor))set('doctor','')}},'Medident (brenda)'),
+        h('button',{type:'button',className:'btn '+(!inHouse?'btn-primary':'btn-secondary'),style:{flex:1,justifyContent:'center'},onClick:()=>{set('clinic',(f.clinic&&f.clinic!=='Medident')?f.clinic:' ');set('doctor','')}},'Klinikë partnere'))),
+    !inHouse&&h('div',null,lbl('Emri i klinikës'),h('input',{className:'input',required:true,list:'linea-clinics',placeholder:'p.sh. Estethica',value:f.clinic.trim()===''&&f.clinic!==''?'':f.clinic,onChange:e=>set('clinic',e.target.value||' '),style:{marginTop:4}}),
+      h('datalist',{id:'linea-clinics'},(window.__lineaClinics||[]).map(c=>h('option',{key:c,value:c})))),
+    h('div',null,lbl('Doktori'),
+      inHouse?h('select',{className:'input',value:f.doctor,onChange:e=>set('doctor',e.target.value),style:{marginTop:4}},h('option',{value:''},'Zgjidh doktorin…'),DOCTORS.map(d=>h('option',{key:d,value:d},d)))
+        :h('input',{className:'input',placeholder:'Emri i doktorit (p.sh. Dr. Arben Krasniqi)',value:f.doctor,onChange:e=>set('doctor',e.target.value),style:{marginTop:4}})));
+}
 const DOCTORS=['Dr. Fatbardha Mustafa','Dr. Lendita Islami Nallbani','Dr. Faton Loci','Dr. Muharrem Thaqi','Dr. Fjolla Kelmendi','Dr. Arbresha Nila'];
 const fmtDate=(d)=>d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
 const fmtDateTime=(d)=>d.toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'});
@@ -356,6 +370,7 @@ function App(){
   const [selected,setSelected]=useState(null);
   const [search,setSearch]=useState('');
   const [filter,setFilter]=useState('all');
+  const [clinicF,setClinicF]=useState('all');
   const [sortBy,setSortBy]=useState(()=>{try{return localStorage.getItem('linea_sort')||'next'}catch(e){return 'next'}});
   const [sidebarOpen,setSidebar]=useState(false);
   const [toasts,setToasts]=useState([]);
@@ -443,7 +458,7 @@ function App(){
         streak:p.streak||0,status:p.status||'active',notes:p.notes||'',
         payment:{paid:p.payment_paid||0,total:p.payment_total||6},
         emergencies:0,lastActivity:0,apptDaysAhead:7,
-        doctor:p.doctor||'',scans:0
+        doctor:p.doctor||'',clinic:p.clinic||'Medident',scans:0
       })));
       if(eR.data) setEmergs(eR.data.map(e=>({
         id:e.id,patientId:e.patient_id,type:e.type,status:e.status,note:e.note||'',
@@ -516,6 +531,9 @@ function App(){
   else if(filter==='finishing')filtered=filtered.filter(p=>p.status==='finishing');
   else if(filter==='emergency')filtered=filtered.filter(p=>p.emergencies>0);
   else if(filter==='today')filtered=filtered.filter(p=>p.nextChangeDays<=1||(p.hasAppt&&p.apptDaysAhead<=1));
+  const isIn=p=>!p.clinic||p.clinic==='Medident';
+  try{window.__lineaClinics=[...new Set(patients.map(p=>p.clinic).filter(c=>c&&c!=='Medident'))]}catch(e){}
+  if(clinicF==='in')filtered=filtered.filter(isIn);else if(clinicF==='out')filtered=filtered.filter(p=>!isIn(p));else if(clinicF!=='all')filtered=filtered.filter(p=>p.clinic===clinicF);
   if(search){const q=norm(search);filtered=filtered.filter(p=>norm(p.first+' '+p.last+' '+p.email+' '+p.city+' '+p.phone+' '+(p.phone||'').replace(/\s/g,'')).includes(q))}
   filtered=filtered.slice().sort(sortBy==='name'?(a,b)=>(a.first+a.last).localeCompare(b.first+b.last):sortBy==='progress'?(a,b)=>String(a.createdAt||'9').localeCompare(String(b.createdAt||'9')):sortBy==='new'?(a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')):(a,b)=>a.nextChangeDays-b.nextChangeDays);
 
@@ -566,18 +584,18 @@ function App(){
     const{error}=await SUPA.from('patients').update({
       first_name:data.first,last_name:data.last,phone:data.phone,email:data.email||null,
       city:data.city,current_aligner:Number(data.currentAligner),total_aligners:Number(data.totalAligners),
-      status:data.status,doctor:data.doctor,notes:data.notes,
+      status:data.status,doctor:data.doctor,clinic:(data.clinic||'Medident').trim()||'Medident',notes:data.notes,
       payment_paid:Number(data.paymentPaid),payment_total:Number(data.paymentTotal),
       treatment_link:data.treatmentLink||null
     }).eq('id',id);
     if(error){toast('Error: '+error.message);return;}
     setPatients(prev=>prev.map(x=>x.id===id?{...x,first:data.first,last:data.last,phone:data.phone,email:data.email,
       city:data.city,currentAligner:Number(data.currentAligner),totalAligners:Number(data.totalAligners),
-      status:data.status,doctor:data.doctor,notes:data.notes,
+      status:data.status,doctor:data.doctor,clinic:(data.clinic||'Medident').trim()||'Medident',notes:data.notes,
       payment:{paid:Number(data.paymentPaid),total:Number(data.paymentTotal)},treatmentLink:data.treatmentLink||''}:x));
     if(selected&&selected.id===id)setSelected(prev=>({...prev,first:data.first,last:data.last,phone:data.phone,email:data.email,
       city:data.city,currentAligner:Number(data.currentAligner),totalAligners:Number(data.totalAligners),
-      status:data.status,doctor:data.doctor,notes:data.notes,
+      status:data.status,doctor:data.doctor,clinic:(data.clinic||'Medident').trim()||'Medident',notes:data.notes,
       payment:{paid:Number(data.paymentPaid),total:Number(data.paymentTotal)},treatmentLink:data.treatmentLink||''}));
     setEditPatientFor(false);
     toast(data.first+"'s details updated");
@@ -626,12 +644,12 @@ function App(){
     const {data:ins,error}=await SUPA.from('patients').insert({
       first_name:data.first,last_name:data.last,phone:data.phone,email:data.email,
       city:data.city,current_aligner:1,total_aligners:Number(data.totalAligners),
-      next_change_date:nd.toISOString().slice(0,10),status:'active',payment_paid:0,payment_total:6,doctor:data.doctor||null,notes:data.caseRef?('Case: '+data.caseRef):null
+      next_change_date:nd.toISOString().slice(0,10),status:'active',payment_paid:0,payment_total:6,doctor:data.doctor||null,clinic:(data.clinic||'Medident').trim()||'Medident',notes:data.caseRef?('Case: '+data.caseRef):null
     }).select().single();
     if(error){toast('Error: '+error.message);return false;}
     const p={id:ins.id,first:ins.first_name,last:ins.last_name,phone:ins.phone,email:ins.email,
       city:ins.city||'',currentAligner:1,totalAligners:Number(data.totalAligners),
-      nextChangeDays:10,streak:0,apptDaysAhead:7,doctor:data.doctor||'',
+      nextChangeDays:10,streak:0,apptDaysAhead:7,doctor:data.doctor||'',clinic:(data.clinic||'Medident').trim()||'Medident',
       status:'active',payment:{paid:0,total:6},scans:0,notes:'',emergencies:0,lastActivity:0,createdAt:ins.created_at||new Date().toISOString(),username:ins.username||'',referralCode:ins.referral_code||'',referredBy:''};
     setPatients(prev=>[p,...prev]);setAddOpen(false);if(!quiet)toast(data.first+' '+data.last+' added · '+ins.email);
     if(convertLead){
@@ -797,6 +815,11 @@ function App(){
       h('div',{style:{position:'relative',flex:'1 1 240px',minWidth:200}},
         h('i',{className:'ph ph-magnifying-glass',style:{position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',opacity:.4,pointerEvents:'none'}}),
         h('input',{className:'input',placeholder:'Kërko emër, telefon, qytet…','aria-label':'Kërko pacient',value:search,onChange:e=>setSearch(e.target.value),style:{paddingLeft:34}})),
+      h('select',{className:'input','aria-label':'Klinika',style:{width:'auto',flex:'none'},value:clinicF,onChange:e=>setClinicF(e.target.value)},
+        h('option',{value:'all'},'Të gjitha klinikat ('+patients.length+')'),
+        h('option',{value:'in'},'Brenda — Medident ('+patients.filter(isIn).length+')'),
+        h('option',{value:'out'},'Jashtë — partnerë ('+patients.filter(p=>!isIn(p)).length+')'),
+        (window.__lineaClinics||[]).map(c=>h('option',{key:c,value:c},'  · '+c+' ('+patients.filter(p=>p.clinic===c).length+')'))),
       h('select',{className:'input','aria-label':'Renditja',style:{width:'auto',flex:'none'},value:sortBy,onChange:e=>{try{localStorage.setItem('linea_sort',e.target.value)}catch(_){}setSortBy(e.target.value)}},h('option',{value:'next'},'Ndërrimi më i afërt'),h('option',{value:'name'},'Emri A–Z'),h('option',{value:'progress'},'Më gjatë në trajtim'),h('option',{value:'new'},'Më të rinjtë')),
       [['all','Të gjithë'],['active','Aktivë'],['finishing','Në përfundim'],['emergency','Urgjencë'],['today','Sot']].map(([f,fl])=>
         h('button',{key:f,onClick:()=>setFilter(f),style:{padding:'8px 14px',borderRadius:8,border:'1px solid '+(filter===f?'var(--color-accent-700)':'var(--color-divider)'),background:filter===f?'var(--color-accent-900)':'transparent',color:filter===f?'var(--color-accent-300)':'color-mix(in srgb,var(--color-text) 65%,transparent)',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'},'aria-pressed':filter===f},fl))),
@@ -815,7 +838,7 @@ function App(){
                   h('div',{style:{width:36,height:36,borderRadius:'50%',background:'var(--color-accent-900)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,fontWeight:700,color:'var(--color-accent-300)',flex:'none'}},initials(p.first,p.last)),
                   h('div',{style:{minWidth:0}},
                     h('p',{style:{fontWeight:600,margin:0}},`${p.first} ${p.last}`),
-                    h('p',{style:{fontSize:11,opacity:.55,margin:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},p.city)))),
+                    h('p',{style:{fontSize:11,opacity:.55,margin:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},[p.city,isIn(p)?null:'🏥 '+p.clinic,p.doctor||null].filter(Boolean).join(' · '))))),
                 h('td',{style:{padding:'14px 16px'}},h('div',{style:{minWidth:130}},
                   h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'baseline',fontSize:11,marginBottom:4}},h('b',{style:{fontSize:13}},p.createdAt?Math.max(0,Math.floor((Date.now()-new Date(p.createdAt))/86400000))+' ditë':'—'),h('span',{style:{opacity:.45}},`maskerina ${p.currentAligner}/${p.totalAligners}`)),
                   h('div',{style:{height:5,background:'var(--color-neutral-800)',borderRadius:999,overflow:'hidden'}},h('div',{style:{height:'100%',background:'var(--color-accent)',width:pct+'%'}})))),
@@ -1400,7 +1423,7 @@ function EditPatientDlg({patient,onCancel,onSave,onLogin}){
   const [f,setF]=useState({
     first:patient.first,last:patient.last,phone:patient.phone,email:patient.email||'',
     city:patient.city||'',currentAligner:patient.currentAligner,totalAligners:patient.totalAligners,
-    status:patient.status,doctor:patient.doctor||'',notes:patient.notes||'',
+    status:patient.status,doctor:patient.doctor||'',clinic:patient.clinic||'Medident',notes:patient.notes||'',
     paymentPaid:patient.payment.paid,paymentTotal:patient.payment.total,
     treatmentLink:patient.treatmentLink||''
   });
@@ -1418,11 +1441,7 @@ function EditPatientDlg({patient,onCancel,onSave,onLogin}){
         field('City','city'),
         field('Current aligner #','currentAligner','number',{min:1,max:f.totalAligners}),
         field('Total aligners','totalAligners','number',{min:1})),
-      h('div',{style:{marginBottom:12}},
-        h('label',{style:{fontSize:11,opacity:.6,fontWeight:600,textTransform:'uppercase',letterSpacing:'.08em'}},'Doctor'),
-        h('select',{className:'input',value:f.doctor,onChange:e=>set('doctor',e.target.value),style:{marginTop:4}},
-          h('option',{value:''},'Select doctor...'),
-          DOCTORS.map(d=>h('option',{key:d,value:d},d)))),
+      h(ClinicDoctor,{f,set}),
       h('div',{style:{marginBottom:12}},
         h('label',{style:{fontSize:11,opacity:.6,fontWeight:600,textTransform:'uppercase',letterSpacing:'.08em'}},'Status'),
         h('select',{className:'input',value:f.status,onChange:e=>set('status',e.target.value),style:{marginTop:4}},
@@ -1502,7 +1521,7 @@ function PdfAddDlg({onCancel,onSave,genEmail}){
 }
 
 function AddPatientDlg({onCancel,onSave,initial}){
-  const [f,setF]=useState(Object.assign({first:'',last:'',phone:'',email:'',city:'',totalAligners:20,doctor:''},initial||{}));
+  const [f,setF]=useState(Object.assign({first:'',last:'',phone:'',email:'',city:'',totalAligners:20,doctor:'',clinic:'Medident'},initial||{}));
   const submit=e=>{e.preventDefault();onSave(f)};
   return h('div',{className:'dialog-backdrop'},
     h('form',{onSubmit:submit,className:'dialog fade-up'},
@@ -1514,10 +1533,7 @@ function AddPatientDlg({onCancel,onSave,initial}){
       h('div',{style:{marginBottom:12}},h('label',{style:{fontSize:11,opacity:.6,fontWeight:600,textTransform:'uppercase',letterSpacing:'.08em'}},'Email (bosh = krijohet vetë @lineaaligners.com)'),h('input',{className:'input',type:'email',value:f.email,onChange:e=>setF({...f,email:e.target.value}),style:{marginTop:4}})),
       h('div',{style:{marginBottom:12}},h('label',{style:{fontSize:11,opacity:.6,fontWeight:600,textTransform:'uppercase',letterSpacing:'.08em'}},'City (optional)'),h('input',{className:'input',value:f.city,onChange:e=>setF({...f,city:e.target.value}),style:{marginTop:4}})),
       h('div',{style:{marginBottom:12}},h('label',{style:{fontSize:11,opacity:.6,fontWeight:600,textTransform:'uppercase',letterSpacing:'.08em'}},'Total aligners planned'),h('input',{className:'input',required:true,type:'number',min:1,max:60,value:f.totalAligners,onChange:e=>setF({...f,totalAligners:Number(e.target.value)}),style:{marginTop:4}})),
-      h('div',{style:{marginBottom:20}},h('label',{style:{fontSize:11,opacity:.6,fontWeight:600,textTransform:'uppercase',letterSpacing:'.08em'}},'Doctor'),
-        h('select',{className:'input',value:f.doctor,onChange:e=>setF({...f,doctor:e.target.value}),style:{marginTop:4}},
-          h('option',{value:''},'Select doctor...'),
-          DOCTORS.map(d=>h('option',{key:d,value:d},d)))),
+      h(ClinicDoctor,{f,set:(k,v)=>setF(p=>({...p,[k]:v}))}),
       h('div',{style:{display:'flex',gap:8,justifyContent:'flex-end'}},
         h('button',{type:'button',className:'btn btn-secondary',onClick:onCancel},'Cancel'),
         h('button',{type:'submit',className:'btn btn-primary'},h('i',{className:'ph ph-plus'}),'Add patient'))));
