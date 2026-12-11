@@ -517,7 +517,7 @@ function App(){
   else if(filter==='emergency')filtered=filtered.filter(p=>p.emergencies>0);
   else if(filter==='today')filtered=filtered.filter(p=>p.nextChangeDays<=1||(p.hasAppt&&p.apptDaysAhead<=1));
   if(search){const q=norm(search);filtered=filtered.filter(p=>norm(p.first+' '+p.last+' '+p.email+' '+p.city+' '+p.phone+' '+(p.phone||'').replace(/\s/g,'')).includes(q))}
-  filtered=filtered.slice().sort(sortBy==='name'?(a,b)=>(a.first+a.last).localeCompare(b.first+b.last):sortBy==='progress'?(a,b)=>b.currentAligner/b.totalAligners-a.currentAligner/a.totalAligners:sortBy==='new'?(a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')):(a,b)=>a.nextChangeDays-b.nextChangeDays);
+  filtered=filtered.slice().sort(sortBy==='name'?(a,b)=>(a.first+a.last).localeCompare(b.first+b.last):sortBy==='progress'?(a,b)=>String(a.createdAt||'9').localeCompare(String(b.createdAt||'9')):sortBy==='new'?(a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')):(a,b)=>a.nextChangeDays-b.nextChangeDays);
 
   // ── STATS ──
   const stats={
@@ -797,7 +797,7 @@ function App(){
       h('div',{style:{position:'relative',flex:'1 1 240px',minWidth:200}},
         h('i',{className:'ph ph-magnifying-glass',style:{position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',opacity:.4,pointerEvents:'none'}}),
         h('input',{className:'input',placeholder:'Kërko emër, telefon, qytet…','aria-label':'Kërko pacient',value:search,onChange:e=>setSearch(e.target.value),style:{paddingLeft:34}})),
-      h('select',{className:'input','aria-label':'Renditja',style:{width:'auto',flex:'none'},value:sortBy,onChange:e=>{try{localStorage.setItem('linea_sort',e.target.value)}catch(_){}setSortBy(e.target.value)}},h('option',{value:'next'},'Ndërrimi më i afërt'),h('option',{value:'name'},'Emri A–Z'),h('option',{value:'progress'},'Progresi'),h('option',{value:'new'},'Më të rinjtë')),
+      h('select',{className:'input','aria-label':'Renditja',style:{width:'auto',flex:'none'},value:sortBy,onChange:e=>{try{localStorage.setItem('linea_sort',e.target.value)}catch(_){}setSortBy(e.target.value)}},h('option',{value:'next'},'Ndërrimi më i afërt'),h('option',{value:'name'},'Emri A–Z'),h('option',{value:'progress'},'Më gjatë në trajtim'),h('option',{value:'new'},'Më të rinjtë')),
       [['all','Të gjithë'],['active','Aktivë'],['finishing','Në përfundim'],['emergency','Urgjencë'],['today','Sot']].map(([f,fl])=>
         h('button',{key:f,onClick:()=>setFilter(f),style:{padding:'8px 14px',borderRadius:8,border:'1px solid '+(filter===f?'var(--color-accent-700)':'var(--color-divider)'),background:filter===f?'var(--color-accent-900)':'transparent',color:filter===f?'var(--color-accent-300)':'color-mix(in srgb,var(--color-text) 65%,transparent)',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'},'aria-pressed':filter===f},fl))),
     // Table
@@ -805,7 +805,7 @@ function App(){
       h('div',{style:{overflowX:'auto'}},
         h('table',{className:'patient-table',style:{width:'100%',borderCollapse:'collapse',fontSize:13}},
           h('thead',null,h('tr',{style:{borderBottom:'1px solid var(--color-divider)'}},
-            ['Pacienti','Progresi','Ndërrimi','Seria','Termini','Statusi',''].map(l=>h('th',{key:l,style:{textAlign:'left',padding:'12px 16px',fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.1em',opacity:.5}},l)))),
+            ['Pacienti','Në trajtim','Ndërrimi','Seria','Termini','Statusi',''].map(l=>h('th',{key:l,style:{textAlign:'left',padding:'12px 16px',fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.1em',opacity:.5}},l)))),
           h('tbody',null,
             filtered.map(p=>{
               const pct=Math.round(p.currentAligner/p.totalAligners*100);
@@ -817,7 +817,7 @@ function App(){
                     h('p',{style:{fontWeight:600,margin:0}},`${p.first} ${p.last}`),
                     h('p',{style:{fontSize:11,opacity:.55,margin:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},p.city)))),
                 h('td',{style:{padding:'14px 16px'}},h('div',{style:{minWidth:130}},
-                  h('div',{style:{display:'flex',justifyContent:'space-between',fontSize:11,marginBottom:4}},h('span',null,`${p.currentAligner}/${p.totalAligners}`),h('span',{style:{opacity:.6}},pct+'%')),
+                  h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'baseline',fontSize:11,marginBottom:4}},h('b',{style:{fontSize:13}},p.createdAt?Math.max(0,Math.floor((Date.now()-new Date(p.createdAt))/86400000))+' ditë':'—'),h('span',{style:{opacity:.45}},`maskerina ${p.currentAligner}/${p.totalAligners}`)),
                   h('div',{style:{height:5,background:'var(--color-neutral-800)',borderRadius:999,overflow:'hidden'}},h('div',{style:{height:'100%',background:'var(--color-accent)',width:pct+'%'}})))),
                 h('td',{style:{padding:'14px 16px'}},h('span',{style:{color:p.nextChangeDays<=1?'#fbbf24':'inherit',fontWeight:p.nextChangeDays<=1?600:400}},p.nextChangeDays===0?'Sot':p.nextChangeDays===1?'Nesër':`${p.nextChangeDays} ditë`)),
                 h('td',{style:{padding:'14px 16px'}},h('span',{style:{display:'inline-flex',alignItems:'center',gap:4}},h('i',{className:'ph ph-flame',style:{color:'#ff9d4d',fontSize:12}}),p.streak)),
@@ -1203,6 +1203,8 @@ function App(){
 
 
 const CARE_TPL=[
+  {id:'checkin',label:'💬 Si jeni? (çdo 10 ditë)',text:'Përshëndetje {emri}! Si jeni? Si po ju shkon procedura me maskerinat, a jeni të kënaqur deri tani? Nëse keni ndonjë pyetje ose diçka ju shtrëngon, na shkruani këtu. Ekipi Linea'},
+  {id:'winter',label:'❄️ Pushimet e dimrit',text:'Përshëndetje {emri}! A po planifikoni me ardh për pushimet e dimrit? Nëse po, na tregoni datat që t’ju lëmë një termin për kontroll dhe skanim, që trajtimi të vazhdojë pa ndërprerje. Ekipi Linea'},
   {id:'auto',label:'✨ Sipas fazës',text:'Për secilin pacient zgjidhet vetë mesazhi i duhur, sipas maskerinës ku është.'},
   {id:'change',label:'Ndërro maskerinën',text:'Përshëndetje {emri} 👋 Sot e ke radhën për maskerinën nr. {next} (nga {tot}). Mbaji 22 orë në ditë dhe hiqi vetëm kur ha. Ekipi Linea'},
   {id:'photo',label:'Dërgo foto',text:'Përshëndetje {emri}! Na i dërgo këtu 3 foto të dhëmbëve me maskerinat e vendosura: përpara, majtas dhe djathtas. Kështu e kontrollojmë progresin pa pasur nevojë me ardh. Faleminderit! Ekipi Linea'},
@@ -1226,8 +1228,8 @@ const STAGE_TPL={
   s_near:'Përshëndetje {emri} 🙌 Je shumë afër fundit, maskerina {nr} nga {tot}. Ta lëmë terminin për retainer? Na thuaj cila ditë të përshtatet. Ekipi Linea',
   s_end:'Përshëndetje {emri} 🎉 Arrite te maskerina e fundit! Eja për një kontroll dhe për retainer-in, që buzëqeshja të mbetet e drejtë. Kur të përshtatet? Ekipi Linea'};
 function CareView({patients,waNum,setPatients}){
-  const [filter,setFilter]=useState('due');
-  const [tpl,setTpl]=useState('auto');
+  const [filter,setFilter]=useState('checkin');
+  const [tpl,setTpl]=useState('checkin');
   const [queue,setQueue]=useState(null);
   const [noteFor,setNoteFor]=useState(null);const [noteTxt,setNoteTxt]=useState('');
   const [q,setQ]=useState('');
@@ -1238,7 +1240,10 @@ function CareView({patients,waNum,setPatients}){
   const act=patients.filter(p=>p.status!=='completed'&&p.status!=='archived');
   const due=p=>p.nextChangeDate&&p.nextChangeDate<=new Date(Date.now()+86400000).toISOString().slice(0,10);
   const inactive=p=>{const d=days(p.lastActiveAt);return d===null||d>=5};
-  let list=filter==='due'?act.filter(due):filter==='inactive'?act.filter(inactive):act;
+  const tday=p=>days(p.createdAt);
+  const lastSent=p=>log[p.id]?days(log[p.id].d):null;
+  const checkin=p=>(tday(p)===null||tday(p)>=10)&&(lastSent(p)===null||lastSent(p)>=10);
+  let list=filter==='checkin'?act.filter(checkin).sort((a,b)=>(lastSent(b)??999)-(lastSent(a)??999)):filter==='due'?act.filter(due):filter==='inactive'?act.filter(inactive):act;
   if(q){const s=q.toLowerCase();list=list.filter(p=>(p.first+' '+p.last+' '+p.phone).toLowerCase().includes(s))}
   const fill=(t,p)=>t.replace(/\{emri\}/g,p.first).replace(/\{nr\}/g,p.currentAligner).replace(/\{next\}/g,Math.min(p.totalAligners,(p.currentAligner||0)+1)).replace(/\{tot\}/g,p.totalAligners);
   const base=CARE_TPL.find(x=>x.id===tpl);
@@ -1248,10 +1253,10 @@ function CareView({patients,waNum,setPatients}){
     try{const{error}=await SUPA.from('patients').update({notes}).eq('id',p.id);if(error)throw error;setPatients&&setPatients(ps=>ps.map(x=>x.id===p.id?{...x,notes}:x))}catch(e){alert('Shënimi nuk u ruajt: '+(e.message||e))}};
   const send=p=>{const txt=msgFor(p);window.open('https://wa.me/'+waNum(p.phone)+'?text='+encodeURIComponent(txt),'_blank','noopener');
     const n={...log,[p.id]:{d:today,t:tplFor(p).label}};setLog(n);try{localStorage.setItem('linea_care_log',JSON.stringify(n))}catch(e){};setNoteFor(p.id);setNoteTxt('')};
-  const chip=(id,label,count)=>h('button',{key:id,onClick:()=>setFilter(id),className:'btn '+(filter===id?'btn-primary':'btn-secondary'),style:{fontSize:12}},label+(count!=null?' · '+count:''));
+  const chip=(id,label,count)=>h('button',{key:id,onClick:()=>{setFilter(id);if(id==='checkin'){setTpl('checkin');setEdit({})}},className:'btn '+(filter===id?'btn-primary':'btn-secondary'),style:{fontSize:12}},label+(count!=null?' · '+count:''));
   return h('div',{style:{display:'flex',flexDirection:'column',gap:16}},
     h('div',null,h('h1',{style:{fontSize:24,fontWeight:700,margin:0}},'Kujdesi i pacientëve'),h('p',{style:{opacity:.6,fontSize:13,margin:'4px 0 0'}},'Zgjidh mesazhin dhe kliko Dërgo. WhatsApp hapet me tekstin gati, ti vetëm shtyp send.')),
-    h('div',{style:{display:'flex',gap:8,flexWrap:'wrap'}},chip('due','Ndërrim sot/nesër',act.filter(due).length),chip('inactive','Pa hyrë në portal 5+ ditë',act.filter(inactive).length),chip('all','Të gjithë',act.length)),
+    h('div',{style:{display:'flex',gap:8,flexWrap:'wrap'}},chip('checkin','Si jeni? 10+ ditë pa mesazh',act.filter(checkin).length),chip('due','Ndërrim sot/nesër',act.filter(due).length),chip('inactive','Pa hyrë në portal 5+ ditë',act.filter(inactive).length),chip('all','Të gjithë',act.length)),
     h('div',{className:'card',style:{padding:16,display:'flex',flexDirection:'column',gap:10}},
       h('div',{style:{fontSize:11,opacity:.6,fontWeight:600,textTransform:'uppercase',letterSpacing:'.08em'}},'Mesazhi'),
       h('div',{style:{display:'flex',gap:6,flexWrap:'wrap'}},CARE_TPL.map(t=>h('button',{key:t.id,onClick:()=>{setTpl(t.id);setEdit({})},className:'btn '+(tpl===t.id?'btn-primary':'btn-secondary'),style:{fontSize:12}},t.label))),
@@ -1268,7 +1273,7 @@ function CareView({patients,waNum,setPatients}){
     list.map(p=>{const txt=msgFor(p);const L=log[p.id];const d=days(p.lastActiveAt);
       return h('div',{key:p.id,className:'card',style:{padding:14,display:'flex',flexDirection:'column',gap:10}},
         h('div',{style:{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',alignItems:'center'}},
-          h('div',null,h('b',null,p.first+' '+p.last),h('p',{style:{margin:'2px 0 0',fontSize:12,opacity:.6}},[p.phone,'Maskerina '+p.currentAligner+'/'+p.totalAligners,p.nextChangeDate?'Ndërrimi: '+new Date(p.nextChangeDate).toLocaleDateString('en-GB'):null,tpl==='auto'?'✨ '+STAGE(p).why:null,d===null?'S’ka hyrë asnjëherë në portal':'Portali: para '+d+' ditësh'].filter(Boolean).join(' · '))),
+          h('div',null,h('b',null,p.first+' '+p.last),h('p',{style:{margin:'2px 0 0',fontSize:12,opacity:.6}},[p.phone,tday(p)!=null?'Në trajtim '+tday(p)+' ditë':null,lastSent(p)!=null?'Mesazhi i fundit para '+lastSent(p)+' ditësh':'Pa mesazh ende',tpl==='auto'?'✨ '+STAGE(p).why:null,d===null?'S’ka hyrë asnjëherë në portal':'Portali: para '+d+' ditësh'].filter(Boolean).join(' · '))),
           h('div',{style:{display:'flex',gap:8,alignItems:'center'}},
             L&&h('span',{style:{fontSize:11,color:L.d===today?'#22C55E':'inherit',opacity:L.d===today?1:.55}},(L.d===today?'✓ Dërguar sot':'Dërguar '+L.d)+' · '+L.t),
             h('button',{className:'btn btn-primary',style:{fontSize:12,background:'#25D366',borderColor:'#25D366'},onClick:()=>send(p)},h('i',{className:'ph ph-whatsapp-logo'}),'Dërgo'))),
