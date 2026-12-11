@@ -168,7 +168,18 @@ main{position:relative;z-index:1}
 <div id="err" style="display:none;padding:20px;color:#ff8888;font-family:monospace;font-size:12px;white-space:pre-wrap"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
-const SUPA=supabase.createClient("https://edlkuctthlutcelyukoh.supabase.co","sb_publishable_k2rMFCJWaVU5aGLKKqI97w_UH0qFtxS");
+const DEMO=/[?&]demo=1/.test(location.search);
+function demoClient(){const day=864e5,ld=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+  const P={id:'demo',user_id:'demo',first_name:'Arta',last_name:'Demo',username:'artademo',phone:'+383 49 000 000',email:'demo@lineaaligners.com',current_aligner:7,total_aligners:20,next_change_date:ld(Date.now()+3*day),status:'active',created_at:new Date(Date.now()-70*day).toISOString(),streak:5,referral_code:'DEMO'};
+  const W=[];for(let i=1;i<80;i++)W.push({day:ld(Date.now()-i*day),minutes_out:[70,95,140,230,110,85,160][i%7]});
+  const data={patients:P,wear_days:W};
+  const q=t=>{let single=false;const o=new Proxy(function(){},{get:(_,k)=>{if(k==='then'){const d=data[t];const v=t==='patients'?(single?d:[d]):(d||(single?null:[]));return(f,r)=>Promise.resolve({data:v,error:null,count:0}).then(f,r)}if(k==='single'||k==='maybeSingle')single=true;return()=>o},apply:()=>o});return o};
+  const sess={user:{id:'demo',email:'demo@lineaaligners.com'},access_token:'demo'};
+  return{auth:{getSession:async()=>({data:{session:sess}}),getUser:async()=>({data:{user:sess.user}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>{location.href='/admin/'},signInWithPassword:async()=>({data:{session:sess,user:sess.user}}),updateUser:async()=>({}),resetPasswordForEmail:async()=>({})},
+    from:q,channel:()=>{const c={on:()=>c,subscribe:()=>c};return c},removeChannel(){},rpc:async()=>({data:null}),
+    storage:{from:()=>({list:async()=>({data:[]}),upload:async()=>({data:null,error:null}),createSignedUrl:async()=>({data:{signedUrl:''}}),getPublicUrl:()=>({data:{publicUrl:''}}),remove:async()=>({})})}}}
+const SUPA=DEMO?demoClient():supabase.createClient("https://edlkuctthlutcelyukoh.supabase.co","sb_publishable_k2rMFCJWaVU5aGLKKqI97w_UH0qFtxS");
+if(DEMO){window.addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.textContent='DEMO · asgjë nuk ruhet';b.style.cssText='position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9999;background:#C4983C;color:#0D0E2A;font:600 11px Jost,sans-serif;padding:4px 12px;border-radius:0 0 10px 10px;letter-spacing:.04em;white-space:nowrap;pointer-events:none';document.body.appendChild(b)})}
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js" crossorigin></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js" crossorigin></script>
@@ -403,7 +414,7 @@ function App(){
   const [lang,setLang]=useState('en');
   const [tab,setTab]=useState('dashboard');
   const [authed,setAuthed]=useState(false);
-  const [bioLocked,setBioLocked]=useState(()=>{try{return !!localStorage.getItem('linea_bio')}catch(e){return false}});
+  const [bioLocked,setBioLocked]=useState(()=>{if(DEMO)return false;try{return !!localStorage.getItem('linea_bio')}catch(e){return false}});
   const [bioAvail,setBioAvail]=useState(false);const [bioErr,setBioErr]=useState('');
   const [bioOn,setBioOn]=useState(()=>{try{return !!localStorage.getItem('linea_bio')}catch(e){return false}});
   const [bioAskHidden,setBioAskHidden]=useState(()=>{try{return !!localStorage.getItem('linea_bio_no')}catch(e){return false}});
@@ -746,7 +757,7 @@ function App(){
   const urlB64ToUint8=(b64)=>{const pad='='.repeat((4-b64.length%4)%4);const base64=(b64+pad).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(base64);const arr=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);return arr};
   const subscribeToPush=async(pid)=>{
     try{
-      if(!('serviceWorker' in navigator)||!('PushManager' in window))return;
+      if(DEMO||!('serviceWorker' in navigator)||!('PushManager' in window))return;
       const reg=await navigator.serviceWorker.register('/sw.js');
       let sub=await reg.pushManager.getSubscription();
       if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToUint8('BNQdVIcuh3B5AxhxIdbIKipEkBEzf0s2kbVIsnSW9Qn6ond4qBBrwR6yWputADak3ydkk43tHUbSeLepyRiz41s')});

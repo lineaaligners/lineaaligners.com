@@ -709,7 +709,7 @@ function App(){
       })),
     h('div',{style:{marginTop:'auto',paddingTop:20,borderTop:'1px solid var(--color-divider)',display:'flex',flexDirection:'column',gap:8}},
       installEvt&&h('button',{className:'btn btn-gold',style:{fontSize:12,justifyContent:'flex-start'},onClick:async()=>{installEvt.prompt();await installEvt.userChoice;setInstallEvt(null)}},h('i',{className:'ph ph-desktop'}),'Instalo si app'),
-      h('a',{href:'/portal/',target:'_blank',className:'btn btn-secondary',style:{fontSize:12,justifyContent:'flex-start'}},h('i',{className:'ph ph-user'}),'Portali i pacientit'),
+      h('a',{href:'/portal/?demo=1',target:'_blank',className:'btn btn-secondary',style:{fontSize:12,justifyContent:'flex-start'}},h('i',{className:'ph ph-user'}),'Portali i pacientit'),
       h('a',{href:'/',className:'btn btn-secondary',style:{fontSize:12,justifyContent:'flex-start'}},h('i',{className:'ph ph-house'}),'Kthehu në faqe'),
       h('button',{onClick:signOut,className:'btn btn-secondary',style:{fontSize:12,justifyContent:'flex-start'}},h('i',{className:'ph ph-sign-out'}),'Dil')));
 
