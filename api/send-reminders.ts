@@ -106,7 +106,35 @@ export default async function handler(req: any, res: any) {
       sent += r.sent; failed += r.failed; if (!r.hadSubs) skipped++;
     }
 
-    res.status(200).json({ ok: true, alignerDue, apptDue, sent, failed, skipped });
+    // 3) Daily digest to the admin's own devices: who needs a WhatsApp message today
+    let adminSent = 0;
+    try {
+      const { data: pts } = await supabase.from('patients').select('next_change_date, last_active_at, current_aligner, total_aligners, status');
+      const now = Date.now();
+      const changeToday = (pts || []).filter((p: any) => p.next_change_date === today && p.status === 'active').length;
+      const changeTomorrow = (pts || []).filter((p: any) => p.next_change_date === tomorrow && p.status === 'active').length;
+      const inactive = (pts || []).filter((p: any) => p.status === 'active' && (!p.last_active_at || now - new Date(p.last_active_at).getTime() > 5 * 86400000)).length;
+      const { count: newLeads } = await supabase.from('leads').select('id', { count: 'exact', head: true }).eq('status', 'new');
+      const parts: string[] = [];
+      if (changeToday) parts.push(`${changeToday} ndërrojnë maskerinën sot`);
+      if (changeTomorrow) parts.push(`${changeTomorrow} nesër`);
+      if (inactive) parts.push(`${inactive} s'kanë hyrë 5+ ditë`);
+      if (newLeads) parts.push(`${newLeads} leads të reja`);
+      if (parts.length) {
+        const { data: subs } = await supabase.from('admin_push_subs').select('*');
+        for (const sub of subs || []) {
+          try {
+            await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+              JSON.stringify({ title: 'Linea · Mesazhet e sotme', body: parts.join(' · ') + ' — hap Kujdesin për t\'i dërguar.', url: '/admin/?tab=care' }));
+            adminSent++;
+          } catch (err: any) {
+            if (err.statusCode === 410 || err.statusCode === 404) await supabase.from('admin_push_subs').delete().eq('id', sub.id);
+          }
+        }
+      }
+    } catch (e) { console.error('admin digest error', e); }
+
+    res.status(200).json({ ok: true, alignerDue, apptDue, sent, failed, skipped, adminSent });
   } catch (err: any) {
     console.error('send-reminders error:', err);
     res.status(500).json({ error: err.message });

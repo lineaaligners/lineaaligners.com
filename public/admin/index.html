@@ -207,6 +207,30 @@ const initials=(f,l)=>((f||'?')[0]+(l||'')[0]||'').toUpperCase();
 // ═══════════════════════════════════════════════════════════════
 // AUTH GATE (simple PIN — for demo. Replace with real auth in prod)
 // ═══════════════════════════════════════════════════════════════
+function PushCard(){
+  const VAPID='BNQdVIcuh3B5AxhxIdbIKipEkBEzf0s2kbVIsnSW9Qn6ond4qBBrwR6yWputADak3ydkk43tHUbSeLepyRiz41s';
+  const ok=typeof window!=='undefined'&&'serviceWorker' in navigator&&'PushManager' in window&&typeof Notification!=='undefined';
+  const [st,setSt]=useState(ok?Notification.permission:'unsupported');const [on,setOn]=useState(false);const [msg,setMsg]=useState('');
+  const b64=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+  useEffect(()=>{if(!ok)return;navigator.serviceWorker.getRegistration('/').then(r=>r&&r.pushManager.getSubscription()).then(s=>setOn(!!s)).catch(()=>{})},[]);
+  const enable=async()=>{setMsg('');try{
+    const perm=await Notification.requestPermission();setSt(perm);if(perm!=='granted'){setMsg('Njoftimet janë bllokuar — lejoji te cilësimet e browser-it.');return}
+    const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+    const j=sub.toJSON();const{data:{session}}=await SUPA.auth.getSession();
+    const{error}=await SUPA.from('admin_push_subs').upsert({user_id:session.user.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});
+    if(error)throw error;setOn(true);setMsg('✅ Gati. Çdo mëngjes rreth orës 8 të vjen njoftimi.');
+  }catch(e){setMsg('Gabim: '+(e.message||e))}};
+  const iosNoPwa=/iPhone|iPad/.test(navigator.userAgent)&&!window.matchMedia('(display-mode: standalone)').matches;
+  return h('div',{className:'card',style:{padding:24,display:'flex',flexDirection:'column',gap:10,maxWidth:420}},
+    h('h2',{style:{fontSize:16,fontWeight:700,margin:0,display:'flex',alignItems:'center',gap:8}},h('i',{className:'ph ph-bell-ringing',style:{color:'var(--color-gold)'}}),'Njoftimet në telefon'),
+    h('p',{style:{fontSize:13,opacity:.65,margin:0}},'Çdo mëngjes të vjen një njoftim: kush ndërron maskerinën sot/nesër, kush s’ka hyrë në portal, leads të reja. E prek dhe të hap Kujdesin për me ua dërgu WhatsApp.'),
+    iosNoPwa&&h('p',{style:{fontSize:12,color:'var(--color-warning)',margin:0}},'Në iPhone: fillimisht Share → Add to Home Screen, hape nga ikona, pastaj aktivizoje këtu.'),
+    !ok?h('p',{style:{fontSize:13,margin:0,opacity:.7}},'Ky browser nuk i mbështet njoftimet.')
+      :h('button',{className:on?'btn btn-secondary':'btn btn-gold',style:{justifyContent:'center'},onClick:enable},h('i',{className:'ph '+(on?'ph-check-circle':'ph-bell')}),on?'Aktive në këtë pajisje (rifresko)':'Aktivizo në këtë pajisje'),
+    msg&&h('p',{style:{fontSize:13,margin:0,color:msg[0]==='✅'?'var(--color-success)':'#fca5a5'}},msg));
+}
+
 function PinCard(){
   const [cur,setCur]=useState('');const [a,setA]=useState('');const [b,setB]=useState('');const [msg,setMsg]=useState(null);const [busy,setBusy]=useState(false);
   const save=async e=>{e.preventDefault();setMsg(null);
@@ -923,6 +947,7 @@ function App(){
             h('div',{style:{height:8,borderRadius:8,background:'var(--color-neutral-800)',overflow:'hidden'}},h('div',{style:{height:'100%',width:(leads.length?(lc[k]||0)/leads.length*100:0)+'%',background:c,borderRadius:8,transition:'width .6s'}}))))))));
   const Settings=h('div',{style:{display:'flex',flexDirection:'column',gap:16}},
     h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Cilësimet'),
+    h(PushCard),
     h(PinCard),
     h('div',{className:'card',style:{padding:24}},
       h('h2',{style:{fontSize:16,fontWeight:700,marginBottom:16}},'Clinic'),

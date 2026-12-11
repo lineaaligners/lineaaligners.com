@@ -21,7 +21,7 @@ self.addEventListener('notificationclick', event => {
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
       for (const client of clientList) {
-        if (client.url.includes('/portal/') && 'focus' in client) return client.focus();
+        if (client.url.includes(url.split('?')[0]) && 'focus' in client) { if ('navigate' in client && url.includes('?')) client.navigate(url); return client.focus(); }
       }
       if (clients.openWindow) return clients.openWindow(url);
     })
