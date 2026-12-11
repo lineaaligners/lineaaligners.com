@@ -152,36 +152,36 @@ const now=Date.now();
 const seed=[
   {id:'p001',first:'Arta',last:'Krasniqi',phone:'+383 49 772 307',email:'arta.krasniqi@example.com',city:'Peja, Kosova',
     startDaysAgo:65,currentAligner:7,totalAligners:20,nextChangeDays:4,streak:6,
-    apptDaysAhead:9,doctor:'Dr. Fatbardha Mustafa',status:'active',
+    apptDaysAhead:9,doctor:'',status:'active',
     payment:{paid:3,total:6},scans:2,notes:'Mild crowding, upper anterior rotation. Progressing well.',
     emergencies:0,lastActivity:1},
   {id:'p002',first:'Ardit',last:'Berisha',phone:'+383 44 555 122',email:'ardit.b@example.com',city:'Prishtinë, Kosova',
     startDaysAgo:120,currentAligner:14,totalAligners:18,nextChangeDays:2,streak:14,
-    apptDaysAhead:3,doctor:'Dr. Fatbardha Mustafa',status:'active',
+    apptDaysAhead:3,doctor:'',status:'active',
     payment:{paid:5,total:6},scans:4,notes:'Deep bite. Refinement stage.',emergencies:0,lastActivity:0},
   {id:'p003',first:'Elira',last:'Hoxha',phone:'+383 45 888 990',email:'elira.h@example.com',city:'Gjakovë, Kosova',
     startDaysAgo:210,currentAligner:22,totalAligners:22,nextChangeDays:0,streak:28,
-    apptDaysAhead:1,doctor:'Dr. Fatbardha Mustafa',status:'finishing',
+    apptDaysAhead:1,doctor:'',status:'finishing',
     payment:{paid:6,total:6},scans:8,notes:'Final aligner. Ready for retention.',emergencies:0,lastActivity:0},
   {id:'p004',first:'Blerim',last:'Krasniqi',phone:'+383 49 100 200',email:'blerim.k@example.com',city:'Pejë, Kosova',
     startDaysAgo:35,currentAligner:3,totalAligners:24,nextChangeDays:7,streak:3,
-    apptDaysAhead:14,doctor:'Dr. Fatbardha Mustafa',status:'active',
+    apptDaysAhead:14,doctor:'',status:'active',
     payment:{paid:2,total:8},scans:1,notes:'Complex case. Class II div 1.',emergencies:1,lastActivity:2},
   {id:'p005',first:'Rina',last:'Statovci',phone:'+377 44 321 654',email:'rina.s@example.com',city:'Prizren, Kosova',
     startDaysAgo:15,currentAligner:1,totalAligners:16,nextChangeDays:5,streak:1,
-    apptDaysAhead:21,doctor:'Dr. Fatbardha Mustafa',status:'active',
+    apptDaysAhead:21,doctor:'',status:'active',
     payment:{paid:1,total:6},scans:1,notes:'Spacing only. Expected fast completion.',emergencies:0,lastActivity:3},
   {id:'p006',first:'Genti',last:'Morina',phone:'+49 176 5432100',email:'genti.m@example.com',city:'München, Germany',
     startDaysAgo:88,currentAligner:9,totalAligners:22,nextChangeDays:6,streak:0,
-    apptDaysAhead:45,doctor:'Dr. Fatbardha Mustafa',status:'active',
+    apptDaysAhead:45,doctor:'',status:'active',
     payment:{paid:4,total:6},scans:3,notes:'Diaspora patient. Remote monitoring.',emergencies:0,lastActivity:14},
   {id:'p007',first:'Vjosa',last:'Krasniqi',phone:'+44 7712 998877',email:'vjosa.k@example.com',city:'London, UK',
     startDaysAgo:180,currentAligner:19,totalAligners:20,nextChangeDays:3,streak:12,
-    apptDaysAhead:60,doctor:'Dr. Fatbardha Mustafa',status:'active',
+    apptDaysAhead:60,doctor:'',status:'active',
     payment:{paid:6,total:6},scans:6,notes:'UK diaspora. Near completion.',emergencies:0,lastActivity:2},
   {id:'p008',first:'Driton',last:'Rexhepi',phone:'+383 44 777 333',email:'driton.r@example.com',city:'Ferizaj, Kosova',
     startDaysAgo:50,currentAligner:5,totalAligners:20,nextChangeDays:1,streak:5,
-    apptDaysAhead:5,doctor:'Dr. Fatbardha Mustafa',status:'active',
+    apptDaysAhead:5,doctor:'',status:'active',
     payment:{paid:2,total:6},scans:2,notes:'',emergencies:0,lastActivity:0},
 ];
 
@@ -212,7 +212,7 @@ function ClinicDoctor({f,set}){
       inHouse?h('select',{className:'input',value:f.doctor,onChange:e=>set('doctor',e.target.value),style:{marginTop:4}},h('option',{value:''},'Zgjidh doktorin…'),DOCTORS.map(d=>h('option',{key:d,value:d},d)))
         :h('input',{className:'input',placeholder:'Emri i doktorit (p.sh. Dr. Arben Krasniqi)',value:f.doctor,onChange:e=>set('doctor',e.target.value),style:{marginTop:4}})));
 }
-const DOCTORS=['Dr. Fatbardha Mustafa','Dr. Lendita Islami Nallbani','Dr. Faton Loci','Dr. Muharrem Thaqi','Dr. Fjolla Kelmendi','Dr. Arbresha Nila'];
+const DOCTORS=['Dr. Lendita Islami Nallbani','Dr. Faton Loci','Dr. Muharrem Thaqi','Dr. Fjolla Kelmendi','Dr. Arbresha Nila'];
 const fmtDate=(d)=>d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
 const fmtDateTime=(d)=>d.toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'});
 const daysAgo=(n)=>n===0?'today':n===1?'yesterday':`${n}d ago`;
@@ -975,7 +975,7 @@ function App(){
     h('div',{className:'card',style:{padding:24}},
       h('h2',{style:{fontSize:16,fontWeight:700,marginBottom:16}},'Clinic'),
       h('div',{style:{display:'grid',gridTemplateColumns:'auto 1fr',gap:'12px 24px',fontSize:14}},
-        [['Name','Linea Aligners'],['Location','Rr. Bajram Kelmendi, Pejë, Kosova'],['Phone','+383 49 772 307'],['Email','info@lineaaligners.com'],['Founder','Genis Nallbani'],['Clinical Lead','Dr. Fatbardha Mustafa'],['Partner Clinic','Medident Dental Clinic']]
+        [['Name','Linea Aligners'],['Location','Rr. Bajram Kelmendi, Pejë, Kosova'],['Phone','+383 49 772 307'],['Email','info@lineaaligners.com'],['Founder','Genis Nallbani'],['Partner Clinic','Medident Dental Clinic']]
           .map(([k,v])=>[h('p',{key:k+'k',style:{opacity:.55,fontSize:12,fontWeight:600,margin:0,textTransform:'uppercase',letterSpacing:'.08em'}},k),h('p',{key:k+'v',style:{fontWeight:600,margin:0}},v)]).flat())),
     h('div',{className:'card',style:{padding:24}},
       h('h2',{style:{fontSize:16,fontWeight:700,marginBottom:8}},'Security'),
