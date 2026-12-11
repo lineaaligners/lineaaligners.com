@@ -49,7 +49,7 @@ export const Footer: React.FC<{ language: 'en' | 'sq' }> = ({ language }) => {
             </p>
             <div className="flex flex-col gap-2">
               <p className="text-[11px] font-black text-[#87CEEB] uppercase tracking-[0.4em]">{isEn ? 'Directorship' : 'Drejtimi'}</p>
-              <p className="text-base font-black text-white">Genis Nallbani & Dr. Fatbardha Mustafa</p>
+              <p className="text-base font-black text-white">Genis Nallbani &amp; ekipi Linea</p>
             </div>
           </div>
 

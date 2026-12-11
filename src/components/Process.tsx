@@ -26,8 +26,8 @@ const GET_STEP_DETAILS = (lang: 'en' | 'sq'): Record<string, StepDetail> => ({
     title: lang === 'en' ? 'See Your New Smile First' : 'Shihni Buzëqeshjen e Re Para',
     description: lang === 'en' ? 'We design your treatment plan and show you the simulation.' : 'Dizajnojmë planin tuaj të trajtimit dhe ju tregojmë simulimin.',
     longDesc: lang === 'en'
-      ? "Dr. Fatbardha Mustafa and Genis Nallbani map out exactly how your teeth will move, step by step. Before you decide on anything, you'll see a simulation of what your finished smile will look like."
-      : 'Dr. Fatbardha Mustafa dhe Genis Nallbani planifikojnë saktësisht se si do të lëvizin dhëmbët tuaj, hap pas hapi. Para se të vendosni për diçka, do ta shihni simulimin e buzëqeshjes suaj përfundimtare.',
+      ? "Genis Nallbani and the Linea team map out exactly how your teeth will move, step by step. Before you decide on anything, you'll see a simulation of what your finished smile will look like."
+      : 'Genis Nallbani dhe ekipi Linea planifikojnë saktësisht se si do të lëvizin dhëmbët tuaj, hap pas hapi. Para se të vendosni për diçka, do ta shihni simulimin e buzëqeshjes suaj përfundimtare.',
     imageUrl: 'https://images.unsplash.com/photo-1551076805-e1869033e561?auto=format&fit=crop&q=80&w=1200',
     tag: lang === 'en' ? 'Your Plan' : 'Plani Juaj'
   },

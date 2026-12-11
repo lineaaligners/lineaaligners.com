@@ -19,7 +19,7 @@ export const TRANSLATIONS = {
     ],
     hero: {
       badge: "Straighter teeth, no metal wires",
-      founders: "Made in Peja by Genis Nallbani & Dr. Fatbardha Mustafa",
+      founders: "Made in Peja by Genis Nallbani & the Linea team",
       title1: "Straighten",
       title2: "your smile",
       title3: "without anyone",
@@ -110,7 +110,7 @@ export const TRANSLATIONS = {
     ],
     hero: {
       badge: "Dhëmbë të drejtë, pa tela metalikë",
-      founders: "Krijuar në Pejë nga Genis Nallbani & Dr. Fatbardha Mustafa",
+      founders: "Krijuar në Pejë nga Genis Nallbani & ekipi Linea",
       title1: "Drejtoni",
       title2: "buzëqeshjen",
       title3: "pa e vënë",
