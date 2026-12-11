@@ -164,6 +164,17 @@ main{position:relative;z-index:1}
 .seg{display:flex;background:rgba(90,24,154,.06);border-radius:12px;padding:3px}
 .seg button{flex:1;border:0;background:none;color:inherit;font:inherit;font-size:13px;padding:8px;border-radius:9px;cursor:pointer;opacity:.6}
 .seg button.on{background:var(--color-accent);color:#fff;opacity:1;font-weight:600}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:118px;padding:16px;border-radius:20px;border:1px solid rgba(90,24,154,.10);background:#fff;color:var(--color-text);text-align:left;font:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(36,17,47,.04),0 8px 24px rgba(36,17,47,.06);transition:transform .2s cubic-bezier(.16,1,.3,1),box-shadow .2s;overflow:hidden}
+.tile:active{transform:scale(.97)}
+@media(hover:hover){.tile:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(36,17,47,.12)}}
+.tile b{font-size:19px;font-weight:600;line-height:1.15;letter-spacing:-.01em;max-width:80%}
+.tile small{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-top:10px}
+.tile .pill{display:inline-block;margin-top:10px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#fff;color:#5A189A}
+.tile .arr{position:absolute;right:12px;bottom:12px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(90,24,154,.08);color:#5A189A}
+.tile.hot{background:radial-gradient(120% 120% at 100% 0%,#9D6BD6 0%,#5A189A 55%,#3E0F6E 100%);color:#fff;border-color:transparent;box-shadow:0 14px 30px rgba(90,24,154,.35)}
+.tile.soft{background:radial-gradient(120% 120% at 0% 0%,#E9DDF5 0%,#C9A9EA 60%,#9D6BD6 100%);color:#24112F;border-color:transparent}
+.tile.hot .arr,.tile.soft .arr{background:#fff;color:#5A189A}
+.tile.hot small{opacity:.8}
 </style>
 </head>
 <body>
@@ -1193,7 +1204,7 @@ function App(){
       h('span',null,'🎯 '+(sq?'Qëllimi 22 orë':'Goal 22h')),
       h('span',null,'🦷 '+cur+'/'+total),
       total>cur&&h('span',null,'✨ '+(sq?'edhe '+(total-cur)+' maskerina':(total-cur)+' aligners to go'))),
-    h('button',{onClick:()=>setTab('diary'),style:{background:'none',border:0,color:'var(--color-accent)',font:'inherit',fontSize:13,cursor:'pointer'}},(sq?'Shiko kalendarin dhe statistikat →':'See calendar & stats →')));
+    null);
   const waMsg=m=>'https://wa.me/38349772307?text='+encodeURIComponent(m+(fullName?' — '+fullName:''));
   const retainerCard=h('div',{className:'card',style:{padding:'var(--space-5)',gap:'var(--space-4)',background:'linear-gradient(135deg,color-mix(in srgb,var(--color-accent-900) 70%,transparent),var(--color-surface))'}},
     h('div',{style:{display:'flex',alignItems:'center',gap:12}},
@@ -1313,7 +1324,7 @@ function App(){
   const low=tb.left!=null&&tb.left<=5;
   const orderHref='https://wa.me/38349772307?text='+encodeURIComponent((sqT?'Përshëndetje! Dua të porosis tabletat pastruese Linea.':'Hi! I would like to order Linea cleaning tablets.')+(fullName?' — '+fullName:''));
   const TR=34,TC=2*Math.PI*TR;
-  const tabletCard=h('div',{className:'card fade-up',style:{padding:'var(--space-5)',gap:'var(--space-4)'}},
+  const tabletCard=h('div',{id:'linea-tabs',className:'card fade-up',style:{padding:'var(--space-5)',gap:'var(--space-4)'}},
     h('div',{style:{display:'flex',alignItems:'center',gap:14}},
       h('div',{style:{position:'relative',width:80,height:80,flex:'none'}},
         h('svg',{viewBox:'0 0 80 80',width:80,height:80,style:{transform:'rotate(-90deg)'}},
@@ -1339,13 +1350,20 @@ function App(){
       h('button',{onClick:()=>setTabs(t=>({...t,left:(t.left||0)+30})),style:{background:'none',border:0,color:'inherit',font:'inherit',cursor:'pointer',padding:0}},'+ '+(sqT?'Kuti e re (30)':'New box (30)')),
       h('button',{onClick:()=>{const v=prompt(sqT?'Sa minuta qëndrojnë në ujë me tabletë?':'How many minutes do they soak?',tb.mins);const n=parseInt(v);if(n>0&&n<=60)setTabs(t=>({...t,mins:n}))},style:{background:'none',border:0,color:'inherit',font:'inherit',cursor:'pointer',padding:0}},(sqT?'Koha: ':'Time: ')+tb.mins+' min ✎'),
       h('button',{onClick:()=>{const v=prompt(sqT?'Sa tableta ke në kuti?':'How many tablets are left?',tb.left);const n=parseInt(v);if(n>=0&&n<=200)setTabs(t=>({...t,left:n}))},style:{background:'none',border:0,color:'inherit',font:'inherit',cursor:'pointer',padding:0}},(sqT?'Ndrysho numrin':'Edit count')+' ✎')));
+
+  const sqQ=lang==='sq';
+  const quickTiles=h('div',{className:'fade-up',style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}},
+    h('button',{className:'tile hot',onClick:()=>setTab('diary')},h('div',null,h('b',null,sqQ?'Kalendari im':'My calendar'),h('span',{className:'pill'},(()=>{let n=0;for(let i=1;i<=7;i++){const k=localDay(nowTick-i*86400000);if(k in wearMap&&24-wearMap[k]/60>=22)n++}return n+'/7 '+(sqQ?'ditë 22h+':'days 22h+')})())),h('span',{className:'arr'},h('i',{className:'ph ph-arrow-up-right'}))),
+    h('button',{className:'tile',onClick:()=>setTab('upload')},h('div',null,h('b',null,sqQ?'Dërgo foto':'Send photos'),h('small',null,sqQ?'Doktori i kontrollon':'Your doctor reviews them')),h('span',{className:'arr'},h('i',{className:'ph ph-arrow-up-right'}))),
+    h('button',{className:'tile',onClick:()=>setTab('help')},h('div',null,h('b',null,sqQ?'Shkruaj klinikës':'Message clinic'),h('small',null,chatMsgs&&chatMsgs.length?(chatMsgs.length+(sqQ?' mesazhe':' messages')):(sqQ?'Përgjigjemi shpejt':'We reply fast'))),h('span',{className:'arr'},h('i',{className:'ph ph-arrow-up-right'}))),
+    h('button',{className:'tile soft',onClick:()=>{const el=document.getElementById('linea-tabs');el&&el.scrollIntoView({behavior:'smooth',block:'center'})}},h('div',null,h('b',null,sqQ?'Tabletat':'Tablets'),h('span',{className:'pill'},tb.left==null?(sqQ?'Shto kutinë':'Add box'):(tb.left+(sqQ?' në kuti':' in box')))),h('span',{className:'arr'},h('i',{className:'ph ph-arrow-up-right'}))));
   const Dashboard=h('div',{style:{display:'flex',flexDirection:'column',gap:'var(--space-8)'}},
     h('div',{className:'fade-up'},
       h('h1',{style:{fontSize:28,fontWeight:600,letterSpacing:'-.02em'}},`${greet}, ${fname} 👋`),
       h('p',{style:{opacity:.65,fontSize:16,margin:0}},t.subtitle),
       h('p',{style:{color:'var(--color-accent-2-400)',fontSize:14,fontWeight:600,margin:'6px 0 0'}},motiv)),
     finished?retainerCard:wearCard,
-    tabletCard,tipsSection,tipDlg,blogSection,postDlg,
+    quickTiles,tabletCard,tipsSection,tipDlg,blogSection,postDlg,
     nextDays<=1&&h('div',{className:'fade-up card',style:{flexDirection:'row',alignItems:'center',gap:'var(--space-3)',padding:'var(--space-4) var(--space-5)',background:'color-mix(in srgb,var(--color-accent-2-800) 55%,transparent)',border:'1px solid var(--color-accent-2-600)'}},
       h('i',{className:'ph ph-bell-ringing',style:{fontSize:22,color:'var(--color-accent-2-300)',flex:'none'}}),
       h('p',{style:{margin:0,fontSize:14,flex:1}},h('strong',null,t.reminderTitle),' — ',t.reminderBody)),
