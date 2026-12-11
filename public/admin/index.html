@@ -73,6 +73,12 @@ body{font-family:var(--font-body);background:radial-gradient(1200px 600px at 85%
 }
 
 /* ── Linea redesign ── */
+:focus-visible{outline:2px solid var(--color-gold) !important;outline-offset:2px;border-radius:6px}
+.input:focus-visible{outline:none !important;border-color:var(--color-gold) !important;box-shadow:0 0 0 3px rgba(196,152,60,.25)}
+.dialog .btn{min-height:36px}
+@media(max-width:900px){.dialog .btn{min-height:42px;font-size:13px !important}}
+@media(prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
 .pin-in::placeholder{letter-spacing:normal;font-size:15px}
 h1{font-weight:600 !important;letter-spacing:-.01em}
 th{font-family:var(--font-mono);font-weight:500 !important}
@@ -135,6 +141,7 @@ window.addEventListener('error',e=>{const el=document.getElementById('err');if(e
 const {useState,useRef,useEffect}=React;
 const {createRoot}=ReactDOM;
 const h=(t,p,...c)=>React.createElement(t,p,...c);
+const STATUS_SQ={active:'aktiv',finishing:'në përfundim',paused:'pauzë',retention:'retainer',completed:'përfunduar'};
 const norm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 
 // ═══════════════════════════════════════════════════════════════
@@ -211,9 +218,9 @@ function PinCard(){
     const v=await SUPA.auth.signInWithPassword({email:em,password:cur});
     if(v.error){setBusy(false);setCur('');return setMsg({e:1,t:'PIN-i/fjalëkalimi aktual është gabim.'})}
     const{error}=await SUPA.auth.updateUser({password:a});setBusy(false);
-    if(error)return setMsg({e:1,t:error.message});
+    if(error)return setMsg({e:1,t:/weak|character|should contain|requirement/i.test(error.message)?'Supabase kërkon edhe shkronja: përdor p.sh. linea482913.':error.message});
     setCur('');setA('');setB('');setMsg({t:'✅ PIN-i u ndryshua. Herën tjetër hyn me të.'})};
-  const inp=(v,set,ph,af)=>h('input',{className:'input pin-in',type:'password',inputMode:'numeric',autoComplete:'new-password',placeholder:ph,value:v,onChange:e=>{set(e.target.value);setMsg(null)},required:true,style:{textAlign:'center',letterSpacing:'.3em',fontSize:18}});
+  const inp=(v,set,ph,af)=>h('label',{style:{display:'flex',flexDirection:'column',gap:4,fontSize:12,opacity:.85}},ph,h('input',{'aria-label':ph,className:'input pin-in',type:'password',inputMode:'numeric',autoComplete:'new-password',placeholder:ph,value:v,onChange:e=>{set(e.target.value);setMsg(null)},required:true,style:{textAlign:'center',letterSpacing:'.3em',fontSize:18}}));
   return h('form',{onSubmit:save,className:'card',style:{padding:24,display:'flex',flexDirection:'column',gap:12,maxWidth:420}},
     h('h2',{style:{fontSize:16,fontWeight:700,margin:0,display:'flex',alignItems:'center',gap:8}},h('i',{className:'ph ph-lock-key',style:{color:'var(--color-gold)'}}),'Ndrysho PIN-in'),
     h('p',{style:{fontSize:13,opacity:.6,margin:0}},'PIN-i zëvendëson fjalëkalimin. Të paktën 6 shifra, jo 123456 apo 111111.'),
@@ -225,8 +232,8 @@ function PinCard(){
 function AuthGate({onOk}){
   const DEF_EMAIL='genis.nallbani@lineaaligners.com';
   const saved=(()=>{try{return localStorage.getItem('linea_admin_email')}catch(e){return null}})();
-  const [email,setEmail]=useState(saved||DEF_EMAIL);
-  const [showEmail,setShowEmail]=useState(false);
+  const [email,setEmail]=useState(saved||'');
+  const [showEmail,setShowEmail]=useState(!saved);
   const [pass,setPass]=useState('');
   const [err,setErr]=useState('');
   const [loading,setLoading]=useState(false);
@@ -277,6 +284,7 @@ function AuthGate({onOk}){
   }
   const submit=async e=>{
     e.preventDefault();setLoading(true);setErr('');
+    if(!email){setErr('Shkruaj email-in e admin-it (vetëm herën e parë).');setShowEmail(true);setLoading(false);return;}
     const{data,error}=await SUPA.auth.signInWithPassword({email,password:pass});
     if(error){setErr(showEmail?'Email ose fjalëkalim i gabuar.':'Fjalëkalim/PIN i gabuar.');setPass('');setLoading(false);return;}
     const{data:adm}=await SUPA.from('admins').select('*').eq('user_id',data.user.id).single();
@@ -324,6 +332,7 @@ function App(){
   const [selected,setSelected]=useState(null);
   const [search,setSearch]=useState('');
   const [filter,setFilter]=useState('all');
+  const [sortBy,setSortBy]=useState(()=>{try{return localStorage.getItem('linea_sort')||'next'}catch(e){return 'next'}});
   const [sidebarOpen,setSidebar]=useState(false);
   const [toasts,setToasts]=useState([]);
   const [confirm,setConfirm]=useState(null);
@@ -484,6 +493,7 @@ function App(){
   else if(filter==='emergency')filtered=filtered.filter(p=>p.emergencies>0);
   else if(filter==='today')filtered=filtered.filter(p=>p.nextChangeDays<=1||(p.hasAppt&&p.apptDaysAhead<=1));
   if(search){const q=norm(search);filtered=filtered.filter(p=>norm(p.first+' '+p.last+' '+p.email+' '+p.city+' '+p.phone+' '+(p.phone||'').replace(/\s/g,'')).includes(q))}
+  filtered=filtered.slice().sort(sortBy==='name'?(a,b)=>(a.first+a.last).localeCompare(b.first+b.last):sortBy==='progress'?(a,b)=>b.currentAligner/b.totalAligners-a.currentAligner/a.totalAligners:sortBy==='new'?(a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')):(a,b)=>a.nextChangeDays-b.nextChangeDays);
 
   // ── STATS ──
   const stats={
@@ -626,16 +636,16 @@ function App(){
 
   // ── NAVIGATION ──
   const navItems=[
-    {id:'dashboard',icon:'ph-house',label:'Dashboard'},
-    {id:'patients',icon:'ph-users',label:'Patients',badge:patients.length},
-    {id:'appointments',icon:'ph-calendar',label:'Appointments',badge:stats.apptsThisWeek},
-    {id:'emergencies',icon:'ph-first-aid',label:'Emergencies',badge:stats.emergencies,urgent:stats.emergencies>0},
-    {id:'plans',icon:'ph-cube',label:'Plans'},
+    {id:'dashboard',icon:'ph-house',label:'Kryefaqja'},
+    {id:'patients',icon:'ph-users',label:'Pacientët',badge:patients.length},
+    {id:'appointments',icon:'ph-calendar',label:'Terminet',badge:stats.apptsThisWeek},
+    {id:'emergencies',icon:'ph-first-aid',label:'Urgjencat',badge:stats.emergencies,urgent:stats.emergencies>0},
+    {id:'plans',icon:'ph-cube',label:'Planet'},
     {id:'leads',icon:'ph-user-plus',label:'Leads',badge:leads.filter(l=>l.status==='new').length,urgent:leads.some(l=>l.status==='new')},
-    {id:'messages',icon:'ph-chat-circle',label:'Messages',badge:stats.unreadMsgs},
-    {id:'care',icon:'ph-whatsapp-logo',label:'Customer care'},
-    {id:'analytics',icon:'ph-chart-bar',label:'Business'},
-    {id:'settings',icon:'ph-gear',label:'Settings'},
+    {id:'messages',icon:'ph-chat-circle',label:'Mesazhet',badge:stats.unreadMsgs},
+    {id:'care',icon:'ph-whatsapp-logo',label:'Kujdesi (WhatsApp)'},
+    {id:'analytics',icon:'ph-chart-bar',label:'Biznesi'},
+    {id:'settings',icon:'ph-gear',label:'Cilësimet'},
   ];
 
   // ── SIDEBAR ──
@@ -657,9 +667,9 @@ function App(){
       })),
     h('div',{style:{marginTop:'auto',paddingTop:20,borderTop:'1px solid var(--color-divider)',display:'flex',flexDirection:'column',gap:8}},
       installEvt&&h('button',{className:'btn btn-gold',style:{fontSize:12,justifyContent:'flex-start'},onClick:async()=>{installEvt.prompt();await installEvt.userChoice;setInstallEvt(null)}},h('i',{className:'ph ph-desktop'}),'Instalo si app'),
-      h('a',{href:'/portal/',target:'_blank',className:'btn btn-secondary',style:{fontSize:12,justifyContent:'flex-start'}},h('i',{className:'ph ph-user'}),'View Patient Portal'),
-      h('a',{href:'/',className:'btn btn-secondary',style:{fontSize:12,justifyContent:'flex-start'}},h('i',{className:'ph ph-house'}),'Back to Site'),
-      h('button',{onClick:signOut,className:'btn btn-secondary',style:{fontSize:12,justifyContent:'flex-start'}},h('i',{className:'ph ph-sign-out'}),'Sign out')));
+      h('a',{href:'/portal/',target:'_blank',className:'btn btn-secondary',style:{fontSize:12,justifyContent:'flex-start'}},h('i',{className:'ph ph-user'}),'Portali i pacientit'),
+      h('a',{href:'/',className:'btn btn-secondary',style:{fontSize:12,justifyContent:'flex-start'}},h('i',{className:'ph ph-house'}),'Kthehu në faqe'),
+      h('button',{onClick:signOut,className:'btn btn-secondary',style:{fontSize:12,justifyContent:'flex-start'}},h('i',{className:'ph ph-sign-out'}),'Dil')));
 
   // ── STAT CARD ──
   const StatCard=(icon,label,val,sub,accent)=>h('div',{className:'card fade-up',style:{padding:20}},
@@ -755,22 +765,23 @@ function App(){
   const Patients=h('div',{style:{display:'flex',flexDirection:'column',gap:16}},
     h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:12}},
       h('div',null,
-        h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Patients'),
-        h('p',{style:{opacity:.6,fontSize:14,margin:'2px 0 0'}},`${filtered.length} of ${patients.length}`)),
-      h('div',{style:{display:'flex',gap:8}},h('button',{className:'btn btn-secondary',onClick:()=>setPdfAdd(true)},h('i',{className:'ph ph-file-pdf'}),'Shto nga PDF'),h('button',{className:'btn btn-primary',onClick:()=>setAddOpen(true)},h('i',{className:'ph ph-user-plus'}),'Add patient'))),
+        h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Pacientët'),
+        h('p',{style:{opacity:.6,fontSize:14,margin:'2px 0 0'}},`${filtered.length} nga ${patients.length}`)),
+      h('div',{style:{display:'flex',gap:8}},h('button',{className:'btn btn-secondary',onClick:()=>setPdfAdd(true)},h('i',{className:'ph ph-file-pdf'}),'Shto nga PDF'),h('button',{className:'btn btn-primary',onClick:()=>setAddOpen(true)},h('i',{className:'ph ph-user-plus'}),'Shto pacient'))),
     // Filters
     h('div',{style:{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}},
       h('div',{style:{position:'relative',flex:'1 1 240px',minWidth:200}},
         h('i',{className:'ph ph-magnifying-glass',style:{position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',opacity:.4,pointerEvents:'none'}}),
-        h('input',{className:'input',placeholder:'Search name, phone, city...',value:search,onChange:e=>setSearch(e.target.value),style:{paddingLeft:34}})),
-      ['all','active','finishing','emergency','today'].map(f=>
-        h('button',{key:f,onClick:()=>setFilter(f),style:{padding:'8px 14px',borderRadius:8,border:'1px solid '+(filter===f?'var(--color-accent-700)':'var(--color-divider)'),background:filter===f?'var(--color-accent-900)':'transparent',color:filter===f?'var(--color-accent-300)':'color-mix(in srgb,var(--color-text) 65%,transparent)',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit',textTransform:'capitalize'}},f))),
+        h('input',{className:'input',placeholder:'Kërko emër, telefon, qytet…','aria-label':'Kërko pacient',value:search,onChange:e=>setSearch(e.target.value),style:{paddingLeft:34}})),
+      h('select',{className:'input','aria-label':'Renditja',style:{width:'auto',flex:'none'},value:sortBy,onChange:e=>{try{localStorage.setItem('linea_sort',e.target.value)}catch(_){}setSortBy(e.target.value)}},h('option',{value:'next'},'Ndërrimi më i afërt'),h('option',{value:'name'},'Emri A–Z'),h('option',{value:'progress'},'Progresi'),h('option',{value:'new'},'Më të rinjtë')),
+      [['all','Të gjithë'],['active','Aktivë'],['finishing','Në përfundim'],['emergency','Urgjencë'],['today','Sot']].map(([f,fl])=>
+        h('button',{key:f,onClick:()=>setFilter(f),style:{padding:'8px 14px',borderRadius:8,border:'1px solid '+(filter===f?'var(--color-accent-700)':'var(--color-divider)'),background:filter===f?'var(--color-accent-900)':'transparent',color:filter===f?'var(--color-accent-300)':'color-mix(in srgb,var(--color-text) 65%,transparent)',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'},'aria-pressed':filter===f},fl))),
     // Table
     h('div',{className:'card',style:{padding:0,overflow:'hidden'}},
       h('div',{style:{overflowX:'auto'}},
         h('table',{className:'patient-table',style:{width:'100%',borderCollapse:'collapse',fontSize:13}},
           h('thead',null,h('tr',{style:{borderBottom:'1px solid var(--color-divider)'}},
-            ['Patient','Progress','Next change','Streak','Appointment','Status',''].map(l=>h('th',{key:l,style:{textAlign:'left',padding:'12px 16px',fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.1em',opacity:.5}},l)))),
+            ['Pacienti','Progresi','Ndërrimi','Seria','Termini','Statusi',''].map(l=>h('th',{key:l,style:{textAlign:'left',padding:'12px 16px',fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.1em',opacity:.5}},l)))),
           h('tbody',null,
             filtered.map(p=>{
               const pct=Math.round(p.currentAligner/p.totalAligners*100);
@@ -784,10 +795,10 @@ function App(){
                 h('td',{style:{padding:'14px 16px'}},h('div',{style:{minWidth:130}},
                   h('div',{style:{display:'flex',justifyContent:'space-between',fontSize:11,marginBottom:4}},h('span',null,`${p.currentAligner}/${p.totalAligners}`),h('span',{style:{opacity:.6}},pct+'%')),
                   h('div',{style:{height:5,background:'var(--color-neutral-800)',borderRadius:999,overflow:'hidden'}},h('div',{style:{height:'100%',background:'var(--color-accent)',width:pct+'%'}})))),
-                h('td',{style:{padding:'14px 16px'}},h('span',{style:{color:p.nextChangeDays<=1?'#fbbf24':'inherit',fontWeight:p.nextChangeDays<=1?600:400}},p.nextChangeDays===0?'Today':p.nextChangeDays===1?'Tomorrow':`${p.nextChangeDays}d`)),
+                h('td',{style:{padding:'14px 16px'}},h('span',{style:{color:p.nextChangeDays<=1?'#fbbf24':'inherit',fontWeight:p.nextChangeDays<=1?600:400}},p.nextChangeDays===0?'Sot':p.nextChangeDays===1?'Nesër':`${p.nextChangeDays} ditë`)),
                 h('td',{style:{padding:'14px 16px'}},h('span',{style:{display:'inline-flex',alignItems:'center',gap:4}},h('i',{className:'ph ph-flame',style:{color:'#ff9d4d',fontSize:12}}),p.streak)),
                 h('td',{style:{padding:'14px 16px'}},p.hasAppt?p.apptDaysAhead+'d':'—'),
-                h('td',{style:{padding:'14px 16px'}},h('span',{className:'chip',style:{background:'color-mix(in srgb,'+statusColors[p.status]+' 18%,transparent)',color:statusColors[p.status]}},p.status)),
+                h('td',{style:{padding:'14px 16px'}},h('span',{className:'chip',style:{background:'color-mix(in srgb,'+statusColors[p.status]+' 18%,transparent)',color:statusColors[p.status]}},STATUS_SQ[p.status]||p.status)),
                 h('td',{style:{padding:'14px 16px',textAlign:'right',whiteSpace:'nowrap'}},
                   p.emergencies>0&&h('i',{className:'ph ph-warning-circle',style:{color:'var(--color-danger)',fontSize:18,marginRight:8,verticalAlign:'middle'}}),
                   h('button',{title:'Shfaq user + password',onClick:e=>{e.stopPropagation();showCreds(p)},
@@ -801,13 +812,13 @@ function App(){
                     h('i',{className:'ph '+(p.userId?'ph-check-circle':'ph-key'),style:{fontSize:17}})))
               );
             }),
-            filtered.length===0&&h('tr',null,h('td',{colSpan:7,style:{padding:40,textAlign:'center',opacity:.5}},'No patients match'))
+            filtered.length===0&&h('tr',null,h('td',{colSpan:7,style:{padding:40,textAlign:'center',opacity:.5}},'Asnjë pacient s’përputhet me kërkimin'))
           )))));
 
   // ── APPOINTMENTS ──
   const sortedAppts=patients.filter(p=>p.hasAppt).sort((a,b)=>a.apptDaysAhead-b.apptDaysAhead);
   const Appointments=h('div',{style:{display:'flex',flexDirection:'column',gap:16}},
-    h('div',null,h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Appointments'),h('p',{style:{opacity:.6,fontSize:14,margin:'2px 0 0'}},sortedAppts.length+' upcoming')),
+    h('div',null,h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Terminet'),h('p',{style:{opacity:.6,fontSize:14,margin:'2px 0 0'}},sortedAppts.length+' upcoming')),
     h('div',{className:'card',style:{padding:0}},
       sortedAppts.length===0&&h('div',{style:{padding:40,textAlign:'center',opacity:.5}},'No upcoming appointments'),
       sortedAppts.map((p,i)=>{
@@ -826,7 +837,7 @@ function App(){
 
   // ── EMERGENCIES ──
   const Emergencies=h('div',{style:{display:'flex',flexDirection:'column',gap:16}},
-    h('div',null,h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Emergencies'),h('p',{style:{opacity:.6,fontSize:14,margin:'2px 0 0'}},`${emergs.filter(e=>e.status==='pending').length} pending`)),
+    h('div',null,h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Urgjencat'),h('p',{style:{opacity:.6,fontSize:14,margin:'2px 0 0'}},`${emergs.filter(e=>e.status==='pending').length} pending`)),
     h('div',{style:{display:'flex',flexDirection:'column',gap:12}},
       emergs.map(em=>{const p=patients.find(x=>x.id===em.patientId);
         return h('div',{key:em.id,className:'card',style:{padding:20,borderColor:em.status==='pending'?'color-mix(in srgb,var(--color-danger) 40%,transparent)':'var(--color-divider)'}},
@@ -849,7 +860,7 @@ function App(){
 
   // ── MESSAGES ──
   const Messages=h('div',{style:{display:'flex',flexDirection:'column',gap:16}},
-    h('div',null,h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Messages'),h('p',{style:{opacity:.6,fontSize:14,margin:'2px 0 0'}},`${msgs.length} unread`)),
+    h('div',null,h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Mesazhet'),h('p',{style:{opacity:.6,fontSize:14,margin:'2px 0 0'}},`${msgs.length} unread`)),
     h('div',{style:{display:'flex',flexDirection:'column',gap:10}},
       msgs.map(m=>{const p=patients.find(x=>x.id===m.patientId);
         return h('div',{key:m.id,className:'card',style:{padding:16,display:'flex',gap:14,alignItems:'flex-start'}},
@@ -884,7 +895,7 @@ function App(){
   const mMax=Math.max(1,...months.map(m=>Math.max(m.cases,m.leads)));
   const funnel=[['new','New','var(--color-accent-300)'],['contacted','Contacted','#f5b942'],['converted','Converted','#22c55e'],['lost','Lost','rgba(255,255,255,.4)']];
   const Analytics=h('div',{style:{display:'flex',flexDirection:'column',gap:16}},
-    h('div',null,h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Business'),h('p',{style:{opacity:.6,fontSize:13,margin:'4px 0 0'}},'Live from your patients and leads')),
+    h('div',null,h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Biznesi'),h('p',{style:{opacity:.6,fontSize:13,margin:'4px 0 0'}},'Live from your patients and leads')),
     h('div',{className:'stats-grid',style:{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:16}},
       StatCard('ph-users','In treatment',String(activeN),finishingN+' finishing soon','var(--color-accent-300)'),
       StatCard('ph-plus-circle','Cases this month',String(startedMonth),nowD.toLocaleDateString('en-GB',{month:'long'}),null),
@@ -911,7 +922,7 @@ function App(){
             h('div',{style:{display:'flex',justifyContent:'space-between',fontSize:12,marginBottom:4}},h('span',{style:{opacity:.8}},lbl),h('span',{style:{fontWeight:700}},lc[k]||0)),
             h('div',{style:{height:8,borderRadius:8,background:'var(--color-neutral-800)',overflow:'hidden'}},h('div',{style:{height:'100%',width:(leads.length?(lc[k]||0)/leads.length*100:0)+'%',background:c,borderRadius:8,transition:'width .6s'}}))))))));
   const Settings=h('div',{style:{display:'flex',flexDirection:'column',gap:16}},
-    h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Settings'),
+    h('h1',{style:{fontSize:28,fontWeight:700,margin:0}},'Cilësimet'),
     h(PinCard),
     h('div',{className:'card',style:{padding:24}},
       h('h2',{style:{fontSize:16,fontWeight:700,marginBottom:16}},'Clinic'),
@@ -931,7 +942,7 @@ function App(){
           h('div',{style:{width:52,height:52,borderRadius:'50%',background:'var(--color-accent-900)',border:'1px solid var(--color-accent-700)',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,fontSize:18,color:'var(--color-accent-300)'}},initials(selected.first,selected.last)),
           h('div',null,
             h('h2',{style:{fontSize:20,fontWeight:700,margin:0}},`${selected.first} ${selected.last}`),
-            h('p',{style:{fontSize:12,opacity:.6,margin:'2px 0 0'}},`${selected.city} · Started ${selected.startDaysAgo}d ago`))),
+            h('p',{style:{fontSize:12,opacity:.6,margin:'2px 0 0'}},[selected.city,selected.createdAt?('Regjistruar para '+Math.max(0,Math.round((Date.now()-new Date(selected.createdAt))/86400000))+' ditësh'):null].filter(Boolean).join(' · ')))),
         h('button',{className:'btn btn-icon btn-secondary',onClick:()=>setSelected(null)},h('i',{className:'ph ph-x'}))),
       // Aligner progress
       h('div',{style:{padding:20,borderRadius:12,background:'linear-gradient(135deg,var(--color-accent-900),var(--color-surface))',border:'1px solid var(--color-divider)',marginBottom:16}},
@@ -1099,7 +1110,7 @@ function App(){
   const Leads=h('div',{style:{display:'flex',flexDirection:'column',gap:16}},
     h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}},
       h('div',null,
-        h('h1',{style:{fontSize:24,fontWeight:700,margin:0}},'Smile assessments'),
+        h('h1',{style:{fontSize:24,fontWeight:700,margin:0}},'Vlerësimet (Leads)'),
         h('p',{style:{opacity:.6,fontSize:13,margin:'4px 0 0'}},'From lineaaligners.com/assessment · '+leads.filter(l=>l.status==='new').length+' new')),
       h('div',{style:{display:'flex',gap:8,flexWrap:'wrap'}},
         typeof Notification!=='undefined'&&Notification.permission!=='granted'&&h('button',{className:'btn btn-secondary',style:{fontSize:12},onClick:()=>Notification.requestPermission()},h('i',{className:'ph ph-bell'}),'Desktop alerts'),
@@ -1120,7 +1131,7 @@ function App(){
       openLead===l.id&&h('div',{style:{display:'flex',gap:8,flexWrap:'wrap'}},
         (leadPhotos[l.id]||[]).map((u,i)=>h('a',{key:i,href:u,target:'_blank',rel:'noopener noreferrer'},h('img',{src:u,style:{width:140,height:140,objectFit:'cover',borderRadius:10,border:'1px solid var(--color-divider)'}})))))));
   const Plans=h('div',{style:{display:'flex',flexDirection:'column',gap:16}},
-    h('div',null,h('h1',{style:{fontSize:24,fontWeight:700,margin:0}},'Treatment plans'),h('p',{style:{opacity:.6,fontSize:13,margin:'4px 0 0'}},'OnyxCeph plans and patient links. Open a patient to import, edit, publish or revoke.')),
+    h('div',null,h('h1',{style:{fontSize:24,fontWeight:700,margin:0}},'Planet e trajtimit'),h('p',{style:{opacity:.6,fontSize:13,margin:'4px 0 0'}},'OnyxCeph plans and patient links. Open a patient to import, edit, publish or revoke.')),
     allPlans.length===0&&h('div',{className:'card',style:{padding:28,textAlign:'center',opacity:.6,fontSize:13}},'No plans yet. Open a patient → Orthodontic Treatment Plan → Import from OnyxCeph.'),
     allPlans.length>0&&h('div',{className:'card',style:{padding:0,overflowX:'auto'}},
       h('table',{style:{width:'100%',borderCollapse:'collapse',fontSize:13}},
@@ -1157,7 +1168,7 @@ function App(){
     Sidebar,
     // Mobile menu button
     sidebarOpen&&h('div',{className:'sb-backdrop',onClick:()=>setSidebar(false)}),
-    h('nav',{className:'bnav'},[['dashboard','ph-house','Home'],['patients','ph-users','Pacientët'],['care','ph-whatsapp-logo','Care'],['leads','ph-user-plus','Leads'],['messages','ph-chat-circle','Mesazhe']].map(([id,ic,l])=>{const n=navItems.find(x=>x.id===id)||{};return h('button',{key:id,className:tab===id?'on':'',onClick:()=>{setTab(id);setSelected(null);setSidebar(false);window.scrollTo(0,0)}},h('i',{className:'ph '+ic}),l,(n.badge&&id!=='patients')?h('b',null,n.badge>99?'99+':n.badge):null)})),
+    h('nav',{className:'bnav'},[['dashboard','ph-house','Kreu'],['patients','ph-users','Pacientët'],['care','ph-whatsapp-logo','Care'],['leads','ph-user-plus','Leads'],['messages','ph-chat-circle','Mesazhe']].map(([id,ic,l])=>{const n=navItems.find(x=>x.id===id)||{};return h('button',{key:id,className:tab===id?'on':'',onClick:()=>{setTab(id);setSelected(null);setSidebar(false);window.scrollTo(0,0)}},h('i',{className:'ph '+ic}),l,(n.badge&&id!=='patients')?h('b',null,n.badge>99?'99+':n.badge):null)})),
     h('button',{className:'menu-btn',onClick:()=>setSidebar(!sidebarOpen),style:{display:sidebarOpen?'none':'flex',position:'fixed',top:16,left:16,zIndex:90,width:40,height:40,borderRadius:8,background:'var(--color-surface)',border:'1px solid var(--color-divider)',color:'var(--color-text)',cursor:'pointer',alignItems:'center',justifyContent:'center'},className:'sidebar-toggle'},
       h('i',{className:'ph ph-list',style:{fontSize:20}})),
     h('button',{className:'mob-search',onClick:()=>{setPalQ('');setPalI(0);setPal(true)}},h('i',{className:'ph ph-magnifying-glass'})),
@@ -1214,7 +1225,7 @@ function CareView({patients,waNum,setPatients}){
     const n={...log,[p.id]:{d:today,t:tplFor(p).label}};setLog(n);try{localStorage.setItem('linea_care_log',JSON.stringify(n))}catch(e){};setNoteFor(p.id);setNoteTxt('')};
   const chip=(id,label,count)=>h('button',{key:id,onClick:()=>setFilter(id),className:'btn '+(filter===id?'btn-primary':'btn-secondary'),style:{fontSize:12}},label+(count!=null?' · '+count:''));
   return h('div',{style:{display:'flex',flexDirection:'column',gap:16}},
-    h('div',null,h('h1',{style:{fontSize:24,fontWeight:700,margin:0}},'Customer care'),h('p',{style:{opacity:.6,fontSize:13,margin:'4px 0 0'}},'Zgjidh mesazhin dhe kliko Dërgo. WhatsApp hapet me tekstin gati, ti vetëm shtyp send.')),
+    h('div',null,h('h1',{style:{fontSize:24,fontWeight:700,margin:0}},'Kujdesi i pacientëve'),h('p',{style:{opacity:.6,fontSize:13,margin:'4px 0 0'}},'Zgjidh mesazhin dhe kliko Dërgo. WhatsApp hapet me tekstin gati, ti vetëm shtyp send.')),
     h('div',{style:{display:'flex',gap:8,flexWrap:'wrap'}},chip('due','Ndërrim sot/nesër',act.filter(due).length),chip('inactive','Pa hyrë në portal 5+ ditë',act.filter(inactive).length),chip('all','Të gjithë',act.length)),
     h('div',{className:'card',style:{padding:16,display:'flex',flexDirection:'column',gap:10}},
       h('div',{style:{fontSize:11,opacity:.6,fontWeight:600,textTransform:'uppercase',letterSpacing:'.08em'}},'Mesazhi'),
@@ -1482,6 +1493,11 @@ function AddPatientDlg({onCancel,onSave,initial}){
         h('button',{type:'submit',className:'btn btn-primary'},h('i',{className:'ph ph-plus'}),'Add patient'))));
 }
 
+
+// a11y: Esc closes the topmost dialog; icon-only buttons get an accessible name from their title
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.querySelector('.pal-bd'))return;const bds=document.querySelectorAll('.dialog-backdrop');const top=bds[bds.length-1];if(top){e.preventDefault();top.click()}});
+new MutationObserver(()=>{document.querySelectorAll('.dialog').forEach(d=>{if(!d.getAttribute('role')){d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');const t=d.querySelector('h2,h3');if(t){t.id=t.id||('dlg'+Math.random().toString(36).slice(2,7));d.setAttribute('aria-labelledby',t.id)}const f=d.querySelector('input,textarea,select');if(f&&!d.contains(document.activeElement))f.focus({preventScroll:true})}});
+  document.querySelectorAll('button:not([aria-label])').forEach(b=>{if(!b.textContent.trim()){const t=b.title||(b.querySelector('i')&&({'ph-list':'Menyja','ph-magnifying-glass':'Kërko','ph-x':'Mbyll'})[[...b.querySelector('i').classList].find(c=>c.startsWith('ph-'))]);if(t)b.setAttribute('aria-label',t)}})}).observe(document.getElementById('root'),{childList:true,subtree:true});
 try{createRoot(document.getElementById('root')).render(h(App))}catch(e){const el=document.getElementById('err');if(el){el.style.display='block';el.textContent='Error: '+e.message+'\n'+e.stack}}
 })();
 </script>
