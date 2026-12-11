@@ -403,6 +403,18 @@ function App(){
   const [lang,setLang]=useState('en');
   const [tab,setTab]=useState('dashboard');
   const [authed,setAuthed]=useState(false);
+  const [bioLocked,setBioLocked]=useState(()=>{try{return !!localStorage.getItem('linea_bio')}catch(e){return false}});
+  const [bioAvail,setBioAvail]=useState(false);const [bioErr,setBioErr]=useState('');
+  const [bioOn,setBioOn]=useState(()=>{try{return !!localStorage.getItem('linea_bio')}catch(e){return false}});
+  const [bioAskHidden,setBioAskHidden]=useState(()=>{try{return !!localStorage.getItem('linea_bio_no')}catch(e){return false}});
+  useEffect(()=>{try{window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(v=>setBioAvail(!!v)).catch(()=>{})}catch(e){}},[]);
+  const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+  const bioEnable=async()=>{setBioErr('');try{const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Linea Aligners'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'linea-patient',displayName:'Linea'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
+    localStorage.setItem('linea_bio',b64u(c.rawId));setBioOn(true)}catch(e){setBioErr(e&&e.name==='NotAllowedError'?'':String(e.message||e))}};
+  const bioDisable=()=>{try{localStorage.removeItem('linea_bio')}catch(e){}setBioOn(false)};
+  const bioUnlock=async()=>{setBioErr('');try{const id=localStorage.getItem('linea_bio');await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:ub64(id)}],userVerification:'required',timeout:60000}});setBioLocked(false)}catch(e){setBioErr(lang==='sq'?'Nuk u hap. Provo përsëri.':'Could not unlock. Try again.')}};
+  useEffect(()=>{if(bioLocked){const t=setTimeout(()=>bioUnlock(),350);return()=>clearTimeout(t)}},[]);
   const [splash,setSplash]=useState(false);
   const [reg,setReg]=useState({first:'',last:'',phone:'',email:'',city:''});
   const [authMode,setAuthMode]=useState('signin');
@@ -833,6 +845,15 @@ function App(){
   if(checkingSession) return h('div',{style:{position:'fixed',inset:0,background:'var(--color-bg)',display:'flex',alignItems:'center',justifyContent:'center'}},
     h('i',{className:'ph ph-circle-notch',style:{fontSize:36,color:'var(--color-accent-300)',animation:'spin 1s linear infinite'}}));
 
+  if(authed&&bioLocked){
+    const sqL=lang==='sq';
+    return h('div',{style:{position:'fixed',inset:0,zIndex:400,background:'radial-gradient(700px 400px at 50% 0%,rgba(78,79,158,.45),transparent 70%),var(--color-bg)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:22,padding:24,textAlign:'center'}},
+      h('img',{src:LOGO,alt:'Linea',style:{width:64,height:64,objectFit:'contain',filter:'brightness(0) invert(1)'}}),
+      h('p',{style:{margin:0,fontSize:20,fontWeight:600}},sqL?'Mirë se u ktheve':'Welcome back'),
+      h('button',{onClick:bioUnlock,className:'btn btn-primary',style:{padding:'16px 26px',fontSize:17,borderRadius:16,gap:10}},h('i',{className:'ph ph-scan-smiley',style:{fontSize:24}}),sqL?'Hape me Face ID':'Unlock with Face ID'),
+      bioErr&&h('p',{style:{margin:0,fontSize:13,color:'#fca5a5'}},bioErr),
+      h('button',{onClick:async()=>{try{localStorage.removeItem('linea_bio')}catch(e){}await SUPA.auth.signOut();location.reload()},style:{background:'none',border:0,color:'inherit',opacity:.55,font:'inherit',fontSize:13,cursor:'pointer'}},sqL?'Hyr me fjalëkalim':'Use password instead'));
+  }
   if(recoveryMode){
     if(recoveryMsg==='done')return h('div',{style:{position:'fixed',inset:0,background:'var(--color-bg)',display:'flex',alignItems:'center',justifyContent:'center',padding:24}},
       h('div',{className:'fade-up',style:{textAlign:'center'}},
@@ -866,7 +887,7 @@ function App(){
   if(!authed&&needsProfile){
     return h('div',{className:'fade-in',style:{position:'fixed',inset:0,zIndex:300,background:'linear-gradient(160deg,var(--color-accent-900) 0%,var(--color-bg) 45%,var(--color-accent-2-900) 100%)',display:'flex',alignItems:'center',justifyContent:'center',padding:'var(--space-6)',overflowY:'auto'}},
       h('form',{onSubmit:completeProfile,className:'auth-card auth-in auth-stagger',style:{position:'relative',width:'min(380px,100%)',padding:'var(--space-8) var(--space-7)',borderRadius:'var(--radius-lg)',background:'color-mix(in srgb,var(--color-surface) 55%,transparent)',border:'1px solid color-mix(in srgb,#fff 14%,transparent)',backdropFilter:'blur(18px)',WebkitBackdropFilter:'blur(18px)',display:'flex',flexDirection:'column',gap:'var(--space-5)',alignItems:'center'}},
-        h('div',{className:'logo-glow',style:{width:56,height:56,borderRadius:'var(--radius-md)',background:'color-mix(in srgb,#fff 8%,transparent)',border:'1px solid color-mix(in srgb,#fff 20%,transparent)',display:'flex',alignItems:'center',justifyContent:'center',padding:10}},
+        h('div',{className:'logo-glow',style:{width:'auto',minWidth:56,padding:'0 14px',height:56,borderRadius:'var(--radius-md)',background:'color-mix(in srgb,#fff 8%,transparent)',border:'1px solid color-mix(in srgb,#fff 20%,transparent)',display:'flex',alignItems:'center',justifyContent:'center',padding:10}},
           h('img',{src:LOGO,alt:'Linea',style:{width:'100%',height:'100%',objectFit:'contain',filter:'brightness(0) invert(1)'}})),
         h('div',{style:{textAlign:'center'}},
           h('h1',{style:{fontSize:22,fontWeight:600,margin:'0 0 4px'}},t.cpTitle),
@@ -885,16 +906,9 @@ function App(){
     const tabs=h('div',{style:{position:'relative',display:'flex',gap:2,background:'color-mix(in srgb,#fff 5%,transparent)',padding:3,borderRadius:'var(--radius-md)',width:'100%'}},h('div',{'aria-hidden':true,style:{position:'absolute',top:3,bottom:3,left:3,width:'calc(50% - 4px)',borderRadius:'calc(var(--radius-md) - 3px)',background:'var(--color-accent)',boxShadow:'0 6px 18px color-mix(in srgb,var(--color-accent) 45%,transparent)',transform:authMode==='signin'?'translateX(0)':'translateX(calc(100% + 2px))',transition:'transform .45s cubic-bezier(.16,1,.3,1)'}}),tabBtn('signin',t.authTabSignin),tabBtn('register',t.authTabRegister));
 
     return h('div',{className:'fade-in',style:{position:'fixed',inset:0,zIndex:300,background:'linear-gradient(160deg,var(--color-accent-900) 0%,var(--color-bg) 45%,var(--color-accent-2-900) 100%)',display:'flex',alignItems:'center',justifyContent:'center',padding:'var(--space-6)',overflow:'auto'}},
-      orb({width:420,height:420,top:-120,left:-100,background:'var(--color-accent)',opacity:.4}),
-      orb({width:360,height:360,bottom:-140,right:-100,background:'var(--color-accent-2)',opacity:.35,animationDelay:'1s'}),
-      h('div',{'aria-hidden':true,style:{position:'absolute',inset:0,overflow:'hidden',pointerEvents:'none'}},
-        h('div',{style:{position:'absolute',left:'50%',top:'50%',width:'150vmax',height:'150vmax',transform:'translate(-50%,-50%)',background:'conic-gradient(from 0deg,transparent 0deg,color-mix(in srgb,var(--color-accent) 40%,transparent) 60deg,transparent 140deg,color-mix(in srgb,var(--color-accent-2) 35%,transparent) 220deg,transparent 300deg)',filter:'blur(70px)',opacity:.55,animation:'auroraSpin 40s linear infinite'}}),
-        [{l:'6%',t:'16%',s:90,r:'-10deg',d:'11s',o:.10},{l:'80%',t:'10%',s:70,r:'12deg',d:'14s',o:.08},{l:'72%',t:'74%',s:110,r:'-6deg',d:'12s',o:.09},{l:'10%',t:'78%',s:60,r:'8deg',d:'10s',o:.08}].map((p,i)=>h('svg',{key:'tray'+i,viewBox:'0 0 120 90',width:p.s,style:{position:'absolute',left:p.l,top:p.t,opacity:p.o,'--tr':p.r,animation:`floatTray ${p.d} ease-in-out ${i*0.7}s infinite`}},h('path',{d:'M14 78 C14 16 106 16 106 78',fill:'none',stroke:'#fff',strokeWidth:12,strokeLinecap:'round'}))),
-        Array.from({length:18},(_,i)=>h('span',{key:'pt'+i,style:{position:'absolute',left:((i*41)%100)+'%',bottom:'-10px',width:(2+(i%3))+'px',height:(2+(i%3))+'px',borderRadius:'50%',background:'#fff','--po':(0.25+(i%4)*0.12),opacity:0,animation:`rise ${9+(i*7)%9}s linear ${((i*1.3)%9).toFixed(1)}s infinite`}}))),
       h('form',{onSubmit:isSignin?signin:login,className:'auth-card auth-in auth-stagger',style:{position:'relative',width:'min(380px,100%)',padding:'var(--space-8) var(--space-7)',borderRadius:'var(--radius-lg)',background:'color-mix(in srgb,var(--color-surface) 42%,transparent)',border:'1px solid color-mix(in srgb,#fff 16%,transparent)',backdropFilter:'blur(28px) saturate(160%)',WebkitBackdropFilter:'blur(28px) saturate(160%)',boxShadow:'var(--shadow-lg)',display:'flex',flexDirection:'column',gap:'var(--space-5)',alignItems:'center'}},
-        h('div',{className:'logo-glow',style:{width:56,height:56,borderRadius:'var(--radius-md)',background:'color-mix(in srgb,#fff 8%,transparent)',border:'1px solid color-mix(in srgb,#fff 20%,transparent)',display:'flex',alignItems:'center',justifyContent:'center',padding:10}},
+        h('div',{className:'logo-glow',style:{width:'auto',minWidth:56,padding:'0 14px',height:56,borderRadius:'var(--radius-md)',background:'color-mix(in srgb,#fff 8%,transparent)',border:'1px solid color-mix(in srgb,#fff 20%,transparent)',display:'flex',alignItems:'center',justifyContent:'center',padding:10}},
           h('img',{src:LOGO,alt:'Linea',style:{width:'100%',height:'100%',objectFit:'contain',filter:'brightness(0) invert(1)'}})),
-        tabs,
         h('div',{key:'title-'+authMode,style:{textAlign:'center'}},
           isSignin&&h('p',{style:{margin:'0 0 6px',fontSize:13,opacity:.7}},greet,' ',h('span',{className:'wave'},'👋')),
           h('h1',{style:{fontSize:24,fontWeight:600,letterSpacing:'-.02em',margin:'0 0 4px'}},isSignin?t.signinTitle:t.loginTitle),
@@ -1218,6 +1232,11 @@ function App(){
       h('button',{className:checkedInToday?'btn btn-secondary':'btn btn-primary',onClick:checkIn,disabled:checkedInToday,style:{padding:'10px 16px',fontSize:13}},
         h('i',{className:checkedInToday?'ph ph-check-circle':'ph ph-circle'}),
         checkedInToday?t.checkedInToday:t.checkInCta)),
+    authed&&bioAvail&&!bioOn&&!bioAskHidden&&h('div',{className:'fade-up card',style:{flexDirection:'row',alignItems:'center',gap:'var(--space-3)',padding:'var(--space-4) var(--space-5)'}},
+      h('i',{className:'ph ph-scan-smiley',style:{fontSize:26,color:'var(--color-accent-300)',flex:'none'}}),
+      h('div',{style:{flex:1,minWidth:0}},h('p',{style:{margin:0,fontSize:14,fontWeight:600}},lang==='sq'?'Hape herën tjetër me Face ID':'Open with Face ID next time'),h('p',{style:{margin:'2px 0 0',fontSize:12,opacity:.65}},lang==='sq'?'Pa fjalëkalim — vetëm shikoje telefonin.':'No password — just look at your phone.')),
+      h('button',{className:'btn btn-primary',onClick:bioEnable,style:{padding:'8px 14px',fontSize:13}},lang==='sq'?'Aktivizo':'Turn on'),
+      h('button',{onClick:()=>{try{localStorage.setItem('linea_bio_no','1')}catch(e){}setBioAskHidden(true)},'aria-label':'Mbyll',style:{background:'none',border:'none',color:'inherit',opacity:.5,cursor:'pointer',padding:4,display:'flex'}},h('i',{className:'ph ph-x'}))),
     a2hsBanner,
     reviewCard,
     h('div',{className:'fade-up',style:{display:'flex',flexDirection:'column',gap:'var(--space-3)'}},
@@ -1392,6 +1411,10 @@ function App(){
   // ── SETTINGS ───────────────────────────────────────────────────────────
   const Settings=h('div',{style:{display:'flex',flexDirection:'column',gap:'var(--space-8)'}},
     h('h1',{style:{fontSize:30,margin:0}},t.settingsTitle),
+    bioAvail&&h('div',{className:'card',style:{padding:'var(--space-5)',flexDirection:'row',alignItems:'center',gap:12}},
+      h('i',{className:'ph ph-scan-smiley',style:{fontSize:24,color:'var(--color-accent-300)'}}),
+      h('div',{style:{flex:1}},h('p',{style:{margin:0,fontWeight:600}},'Face ID'),h('p',{style:{margin:'2px 0 0',fontSize:12,opacity:.6}},lang==='sq'?'Hape portalin pa fjalëkalim':'Open the portal without a password')),
+      h('button',{className:bioOn?'btn btn-secondary':'btn btn-primary',onClick:bioOn?bioDisable:bioEnable,style:{fontSize:13}},bioOn?(lang==='sq'?'Çaktivizo':'Turn off'):(lang==='sq'?'Aktivizo':'Turn on'))),
     h('div',{className:'card',style:{padding:'var(--space-6)'}},
       h('h2',{style:{fontSize:17,display:'flex',alignItems:'center',gap:8,marginBottom:'var(--space-4)'}},h('i',{className:'ph ph-user',style:{color:'var(--color-accent-2-400)'}}),t.yourInfo),
       h('div',{style:{display:'flex',flexDirection:'column',gap:'var(--space-4)'}},
