@@ -1229,28 +1229,6 @@ function App(){
       h('p',{style:{margin:0,fontSize:12,opacity:.5}},sq?'Llogaritet nga koha kur shtyp “I hoqa” dhe “I vendosa”. Ditët pa shënime mbeten gri.':'Based on when you tap “Taking them out” and “Back in”. Days with no entries stay grey.')));
 
   // ── Care tips: brand illustrations (SVG) + real product video ──
-  const svgA=(kids,bg)=>h('svg',{viewBox:'0 0 240 150',width:'100%',height:'100%',preserveAspectRatio:'xMidYMid slice',style:{display:'block'}},
-    h('defs',null,h('linearGradient',{id:'tg'+bg,x1:0,y1:0,x2:1,y2:1},h('stop',{offset:0,stopColor:bg[0]}),h('stop',{offset:1,stopColor:bg[1]}))),
-    h('rect',{width:240,height:150,fill:'url(#tg'+bg+')'}),h('circle',{cx:200,cy:20,r:60,fill:'#fff',opacity:.06}),h('circle',{cx:30,cy:140,r:50,fill:'#fff',opacity:.05}),kids);
-  const TRAY=(x,y,sc,op)=>h('g',{transform:`translate(${x},${y}) scale(${sc})`,opacity:op||1},
-    h('path',{d:'M8 40 C8 14 30 2 60 2 C90 2 112 14 112 40 L112 46 C112 52 104 54 98 50 C92 24 80 18 60 18 C40 18 28 24 22 50 C16 54 8 52 8 46 Z',fill:'rgba(255,255,255,.22)',stroke:'#fff',strokeWidth:2.5,strokeLinejoin:'round'}),
-    [22,34,47,60,73,86,98].map((cx,k)=>h('path',{key:k,d:`M${cx-5} ${k%6===0?44:30} q5 -8 10 0`,fill:'none',stroke:'#fff',strokeWidth:1.6,opacity:.7})));
-  const DROP=(x,y,r)=>h('path',{d:`M${x} ${y-r*1.6} C${x+r} ${y-r*.3} ${x+r} ${y+r} ${x} ${y+r} C${x-r} ${y+r} ${x-r} ${y-r*.3} ${x} ${y-r*1.6} Z`,fill:'#BFE6FF',opacity:.9});
-  const ILL={
-    clean:svgA([TRAY(60,50,1,1),DROP(40,40,7),DROP(200,60,6),DROP(185,30,4),DROP(52,110,5),
-      h('g',{transform:'translate(150,70) rotate(-35)'},h('rect',{x:0,y:0,width:70,height:10,rx:5,fill:'#C4983C'}),h('rect',{x:-24,y:-2,width:26,height:14,rx:3,fill:'#fff'}),[0,1,2,3,4].map(k=>h('rect',{key:k,x:-22+k*5,y:-12,width:2.5,height:11,rx:1,fill:'#fff',opacity:.85})))],['#2E2F6E','#5D5EB4']),
-    eat:svgA([h('circle',{cx:120,cy:78,r:44,fill:'rgba(255,255,255,.12)',stroke:'#fff',strokeWidth:2.5}),h('circle',{cx:120,cy:78,r:30,fill:'none',stroke:'#fff',strokeWidth:1.2,opacity:.5}),
-      h('g',{stroke:'#fff',strokeWidth:3,strokeLinecap:'round',fill:'none'},h('path',{d:'M58 40 v26 M50 40 v14 q0 10 8 12 M66 40 v14 q0 10 -8 12 M58 66 v52'}),h('path',{d:'M182 40 q14 10 0 40 v38'})),
-      TRAY(176,96,.42,1),h('text',{x:120,y:84,textAnchor:'middle',fill:'#fff',fontSize:16,fontWeight:600,fontFamily:'Jost,sans-serif'},'≤ 2h')],['#4A3814','#C4983C']),
-    kase:svgA([h('ellipse',{cx:120,cy:96,rx:70,ry:26,fill:'rgba(0,0,0,.18)'}),
-      h('path',{d:'M52 88 q0 -34 68 -34 q68 0 68 34 q0 22 -68 22 q-68 0 -68 -22 Z',fill:'#7D7FD1',stroke:'#fff',strokeWidth:2.5}),
-      h('path',{d:'M58 70 q8 -46 62 -46 q54 0 62 46',fill:'rgba(255,255,255,.18)',stroke:'#fff',strokeWidth:2.5}),
-      TRAY(90,58,.5,1),h('text',{x:120,y:132,textAnchor:'middle',fill:'#fff',fontSize:12,fontFamily:'Jost,sans-serif',opacity:.85,letterSpacing:2},'LINEA')],['#24255C','#4E4F9E']),
-    h22:svgA([h('circle',{cx:120,cy:75,r:50,fill:'none',stroke:'rgba(255,255,255,.15)',strokeWidth:12}),
-      h('circle',{cx:120,cy:75,r:50,fill:'none',stroke:'#34d399',strokeWidth:12,strokeLinecap:'round',strokeDasharray:314,strokeDashoffset:314*(1-22/24),transform:'rotate(-90 120 75)'}),
-      h('text',{x:120,y:82,textAnchor:'middle',fill:'#fff',fontSize:26,fontWeight:700,fontFamily:'Jost,sans-serif'},'22h'),
-      h('text',{x:120,y:100,textAnchor:'middle',fill:'#fff',fontSize:9,opacity:.7,letterSpacing:2,fontFamily:'Jost,sans-serif'},'ÇDO DITË')],['#0D3B3A','#2E8C7A']),
-  };
   const TIPS=[
     {img:'/images/tips/clean.webp',sq:['Si t’i pastrosh maskerinat',[['ph-drop','ok','Shpërlaji me ujë të ftohtë ose të vakët, mëngjes e mbrëmje.'],['ph-paint-brush','ok','Pastroji butë me furçë të butë.'],['ph-x-circle','no','Pa pastë dhëmbësh — e gërvisht plastikën.'],['ph-fire','no','Kurrë me ujë të nxehtë — deformohen.']]],en:['How to clean your aligners',[['ph-drop','ok','Rinse with cold or lukewarm water, morning and evening.'],['ph-paint-brush','ok','Brush gently with a soft brush.'],['ph-x-circle','no','No toothpaste — it scratches the plastic.'],['ph-fire','no','Never hot water — they warp.']]]},
     {img:'/b2btablets2026/m/p-hero.jpg',vid:'/b2btablets2026/m/v-clean.mp4',sq:['Pastrim i thellë me tableta',[['ph-drop-half','ok','Një gotë ujë + një tabletë Linea, një herë në ditë.'],['ph-timer','ok','Lëri aq sa shkruan në kuti, pastaj shpërlaji.'],['ph-sparkle','ok','Largon njollat, erën dhe bakteret që furça s’i kap.']]],en:['Deep clean with tablets',[['ph-drop-half','ok','A glass of water + one Linea tablet, once a day.'],['ph-timer','ok','Leave as long as the box says, then rinse.'],['ph-sparkle','ok','Removes stains, odour and bacteria a brush misses.']]]},
@@ -1258,7 +1236,7 @@ function App(){
     {img:'/images/tips/case.webp',sq:['Ruaji gjithmonë në kuti',[['ph-package','ok','Kur janë jashtë, gjithmonë në kutinë e tyre.'],['ph-trash','no','Kurrë në pecetë — hidhen gabimisht.'],['ph-sun','no','Larg vapës, diellit dhe kafshëve.'],['ph-archive','ok','Mbaje maskerinën e mëparshme si rezervë.']]],en:['Always use the case',[['ph-package','ok','When they’re out, always in their case.'],['ph-trash','no','Never in a napkin — they get thrown away.'],['ph-sun','no','Keep away from heat, sun and pets.'],['ph-archive','ok','Keep your previous aligner as a backup.']]]},
     {img:'/images/tips/22h.webp',sq:['22 orë në ditë',[['ph-arrows-out','ok','Dhëmbët lëvizin vetëm kur maskerinat janë në gojë.'],['ph-target','ok','Qëllimi: 22 orë çdo ditë.'],['ph-chart-pie-slice','ok','Unaza në faqen kryesore të tregon sa i ke mbajtur sot.']]],en:['22 hours a day',[['ph-arrows-out','ok','Teeth only move while the aligners are in.'],['ph-target','ok','Goal: 22 hours every day.'],['ph-chart-pie-slice','ok','The ring on the home screen shows today’s wear.']]]},
   ];
-  const tipMedia=(tp,big)=>tp.ill?ILL[tp.ill]:(big&&tp.vid?h('video',{src:tp.vid,poster:tp.img,autoPlay:true,muted:true,loop:true,playsInline:true,style:{width:'100%',height:'100%',objectFit:'cover',display:'block'}}):h('div',{style:{width:'100%',height:'100%',background:'#1A1B48 url('+tp.img+') center/cover'}}));
+  const tipMedia=(tp,big)=>(big&&tp.vid?h('video',{src:tp.vid,poster:tp.img,autoPlay:true,muted:true,loop:true,playsInline:true,style:{width:'100%',height:'100%',objectFit:'cover',display:'block'}}):h('div',{style:{width:'100%',height:'100%',background:'#1A1B48 url('+tp.img+') center/cover'}}));
   const tipsSection=h('div',{className:'fade-up',style:{display:'flex',flexDirection:'column',gap:'var(--space-3)'}},
     h('div',{style:{display:'flex',alignItems:'baseline',justifyContent:'space-between'}},h('p',{style:{margin:0,fontSize:18,fontWeight:600}},lang==='sq'?'Kujdesi për maskerinat':'Aligner care'),h('span',{style:{fontSize:12,opacity:.5}},TIPS.length+(lang==='sq'?' këshilla':' tips'))),
     h('div',{style:{display:'flex',gap:12,overflowX:'auto',scrollSnapType:'x mandatory',margin:'0 calc(-1 * var(--space-6))',padding:'0 var(--space-6) 6px'}},
@@ -1466,13 +1444,6 @@ function App(){
       h('div',{className:'tag tag-accent',style:{fontSize:14,padding:'8px 16px',width:'fit-content'}},`${apptDays} ${apptDays===1?t.dayLeft:t.daysLeft}`),
       h('div',{style:{display:'flex',gap:8,marginTop:'var(--space-4)',flexWrap:'wrap'}},
         h('button',{className:'btn btn-primary',onClick:()=>setSched(true)},h('i',{className:'ph ph-calendar-plus'}),t.reschedule))),
-    false&&h('div',{className:'card doctor-card',style:{padding:'var(--space-6)',flexDirection:'row',alignItems:'center',gap:'var(--space-5)'}},
-      h('div',{style:{width:64,height:64,borderRadius:'50%',background:'var(--color-accent-900)',border:'1px solid var(--color-accent-700)',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:600,fontSize:20,color:'var(--color-accent-300)',flex:'none'}},'FM'),
-      h('div',{style:{flex:1,minWidth:0}},
-        h('p',{style:{fontWeight:600,fontSize:17,margin:0}},doctorName||'—'),
-        h('p',{style:{opacity:.6,fontSize:13,margin:'2px 0 0'}},t.doctorCredentials),
-        h('p',{style:{opacity:.75,fontSize:13,margin:'4px 0 0',display:'flex',alignItems:'center',gap:4}},h('i',{className:'ph ph-star-fill',style:{color:'#ffb545',fontSize:13}}),t.doctorRating),
-        h('a',{href:WA,target:'_blank',rel:'noopener noreferrer',className:'btn btn-secondary',style:{marginTop:'var(--space-3)',whiteSpace:'nowrap'}},h('i',{className:'ph ph-whatsapp-logo',style:{color:'#25D366'}}),t.messageDoctor))),
     h('div',{className:'card',style:{padding:'var(--space-6)'}},
       h('p',{style:{opacity:.65,fontSize:15,margin:'0 0 var(--space-4)'}},t.appointmentHelp),
       h('a',{href:WA,target:'_blank',rel:'noopener noreferrer',className:'btn btn-secondary',style:{width:'fit-content'}},h('i',{className:'ph ph-whatsapp-logo',style:{color:'#25D366'}}),t.contactClinic),
