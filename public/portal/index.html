@@ -496,6 +496,7 @@ function App(){
   const [cur,setCur]=useState(7);
   const [total,setTotal]=useState(20);
   const [nextDays,setNextDays]=useState(4);
+  const [tipOpen,setTipOpen]=useState(null);
   const [calOff,setCalOff]=useState(0);const [statMode,setStatMode]=useState('week');
   const [apptDays,setApptDays]=useState(9);
   const [treatDays]=useState(-65);
@@ -1215,12 +1216,46 @@ function App(){
       [[7,sq?'Mesatarja 7 ditë':'7-day average'],[30,sq?'Mesatarja 30 ditë':'30-day average'],[90,sq?'Mesatarja 90 ditë':'90-day average']].map(([n,l])=>{const a=avg(n);
         return h('div',{key:n,style:{display:'flex',justifyContent:'space-between',padding:'10px 0',borderTop:'1px solid var(--color-divider)',fontSize:14}},h('span',{style:{opacity:.75}},l),h('b',null,a!=null?a.toFixed(1)+(sq?' orë/ditë':' h/day'):'—'))}),
       h('p',{style:{margin:0,fontSize:12,opacity:.5}},sq?'Llogaritet nga koha kur shtyp “I hoqa” dhe “I vendosa”. Ditët pa shënime mbeten gri.':'Based on when you tap “Taking them out” and “Back in”. Days with no entries stay grey.')));
+
+  const TIPS=[
+    {img:'/b2btablets2026/m/p-clean.jpg',sq:['Si t’i pastrosh maskerinat',['Çdo mëngjes dhe mbrëmje, shpërlaji me ujë të ftohtë ose të vakët.','Pastroji butë me furçë të butë, pa pastë dhëmbësh (e gërvisht plastikën).','Kurrë me ujë të nxehtë — maskerinat deformohen.','Shpërlaji mirë para se t’i vendosësh.']],en:['How to clean your aligners',['Rinse with cold or lukewarm water every morning and evening.','Brush gently with a soft brush, no toothpaste (it scratches the plastic).','Never use hot water — aligners can warp.','Rinse well before putting them back in.']]},
+    {img:'/b2btablets2026/m/bathroom.jpg',sq:['Pastrim i thellë me tableta',['Një herë në ditë, futi maskerinat në një gotë ujë me një tabletë Linea.','Lëri aq kohë sa shkruan në kuti, pastaj shpërlaji mirë.','Largon njollat, erën dhe bakteret që furça s’i kap.']],en:['Deep clean with tablets',['Once a day, soak your aligners in a glass of water with one Linea tablet.','Leave them as long as the box says, then rinse well.','Removes stains, odour and bacteria a brush can’t reach.']]},
+    {img:'/b2btablets2026/m/pov.jpg',sq:['Kur ha dhe pi',['Hiqi maskerinat për çdo ushqim dhe pije — përveç ujit të thjeshtë.','Shtyp “I hoqa” në portal që ta dimë sa kohë janë jashtë.','Laji dhëmbët (ose së paku shpëlaje gojën) para se t’i vendosësh prapë.']],en:['Eating and drinking',['Take your aligners out for any food or drink except plain water.','Tap “Taking them out” in the portal so the time is tracked.','Brush (or at least rinse) before putting them back in.']]},
+    {img:'/b2btablets2026/m/nightstand.jpg',sq:['Ruaji gjithmonë në kuti',['Kur janë jashtë, mbaji në kutinë e tyre — jo në pecetë (hidhen gabimisht).','Larg kafshëve, vapës dhe diellit (në makinë p.sh.).','Mbaje maskerinën e mëparshme si rezervë.']],en:['Always use the case',['When they’re out, keep them in their case — never in a napkin (they get thrown away).','Keep away from pets, heat and direct sun (e.g. in a car).','Keep your previous aligner as a backup.']]},
+    {img:'/b2btablets2026/m/outdoor.jpg',sq:['22 orë në ditë',['Maskerinat lëvizin dhëmbët vetëm kur janë në gojë.','Qëllimi: 22 orë çdo ditë — vetëm për ushqim dhe pastrim i heq.','Unaza në faqen kryesore të tregon sa i ke mbajtur sot.']],en:['22 hours a day',['Aligners only move teeth while they’re in your mouth.','Goal: 22 hours every day — only take them out to eat and clean.','The ring on the home screen shows how long you’ve worn them today.']]},
+  ];
+  const tipsSection=h('div',{className:'fade-up',style:{display:'flex',flexDirection:'column',gap:'var(--space-3)'}},
+    h('p',{style:{margin:0,fontSize:17,fontWeight:600}},lang==='sq'?'Këshilla':'Tips'),
+    h('div',{style:{display:'flex',gap:12,overflowX:'auto',scrollSnapType:'x mandatory',margin:'0 calc(-1 * var(--space-6))',padding:'0 var(--space-6) 4px'}},
+      TIPS.map((tp,i)=>{const L=tp[lang==='sq'?'sq':'en'];return h('button',{key:i,onClick:()=>setTipOpen(i),style:{flex:'none',width:230,height:150,borderRadius:18,border:0,padding:0,cursor:'pointer',position:'relative',overflow:'hidden',scrollSnapAlign:'start',background:'#1A1B48 url('+tp.img+') center/cover',textAlign:'left'}},
+        h('div',{style:{position:'absolute',inset:0,background:'linear-gradient(transparent 35%,rgba(13,14,42,.9))'}}),
+        h('div',{style:{position:'absolute',left:14,right:14,bottom:12,display:'flex',alignItems:'center',gap:8,color:'#fff'}},h('span',{style:{flex:1,fontSize:14,fontWeight:600,lineHeight:1.25}},L[0]),h('i',{className:'ph ph-play-circle',style:{fontSize:22}})))})),
+    h('p',{style:{margin:'8px 0 0',fontSize:17,fontWeight:600}},lang==='sq'?'Produktet tona':'Our products'),
+    h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}},
+      h('div',{className:'card',style:{padding:12,gap:8}},
+        h('div',{style:{aspectRatio:'1',borderRadius:12,background:'#fff url(/b2btablets2026/m/box.jpg) center/cover'}}),
+        h('p',{style:{margin:0,fontSize:13,fontWeight:600}},lang==='sq'?'Tableta pastruese Linea':'Linea Cleaning Tablets'),
+        h('p',{style:{margin:0,fontSize:11,opacity:.6}},lang==='sq'?'32 tableta antibakteriale':'32 antibacterial tablets'),
+        h('a',{className:'btn btn-primary',href:'https://wa.me/38349772307?text='+encodeURIComponent((lang==='sq'?'Përshëndetje! Dua të porosis tabletat pastruese Linea.':'Hi! I would like to order Linea cleaning tablets.')+(fullName?' — '+fullName:'')),target:'_blank',rel:'noopener noreferrer',style:{justifyContent:'center',fontSize:12,padding:'8px 10px'}},h('i',{className:'ph ph-whatsapp-logo'}),lang==='sq'?'Porosit':'Order')),
+      h('div',{className:'card',style:{padding:12,gap:8}},
+        h('div',{style:{aspectRatio:'1',borderRadius:12,background:'linear-gradient(135deg,#1A1B48,#4E4F9E)',display:'flex',alignItems:'center',justifyContent:'center'}},h('i',{className:'ph ph-tooth',style:{fontSize:46,color:'#C3C4EC'}})),
+        h('p',{style:{margin:0,fontSize:13,fontWeight:600}},lang==='sq'?'Pasta e dhëmbëve Linea':'Linea Toothpaste'),
+        h('p',{style:{margin:0,fontSize:11,opacity:.6}},'Daily Oral Care · 75 ml'),
+        h('span',{className:'btn btn-secondary',style:{justifyContent:'center',fontSize:12,padding:'8px 10px',cursor:'default'}},lang==='sq'?'Së shpejti':'Coming soon'))));
+  const tipDlg=tipOpen!=null&&(()=>{const tp=TIPS[tipOpen];const L=tp[lang==='sq'?'sq':'en'];return h('div',{className:'dialog-backdrop',onClick:e=>{if(e.target===e.currentTarget)setTipOpen(null)}},
+    h('div',{className:'dialog fade-up',style:{padding:0,overflow:'hidden',width:'min(440px,calc(100vw - 24px))'}},
+      h('div',{style:{height:200,background:'#1A1B48 url('+tp.img+') center/cover'}}),
+      h('div',{style:{padding:'var(--space-5)',display:'flex',flexDirection:'column',gap:12}},
+        h('h3',{style:{margin:0,fontSize:20}},L[0]),
+        L[1].map((x,i)=>h('div',{key:i,style:{display:'flex',gap:10,fontSize:14,lineHeight:1.5}},h('span',{style:{flex:'none',width:22,height:22,borderRadius:11,background:'var(--color-accent-600)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,fontWeight:600}},i+1),h('span',{style:{opacity:.85}},x))),
+        h('button',{className:'btn btn-primary',onClick:()=>setTipOpen(null),style:{justifyContent:'center',marginTop:6}},lang==='sq'?'E kuptova':'Got it'))))})();
   const Dashboard=h('div',{style:{display:'flex',flexDirection:'column',gap:'var(--space-8)'}},
     h('div',{className:'fade-up'},
       h('h1',{style:{fontSize:28,fontWeight:600,letterSpacing:'-.02em'}},`${greet}, ${fname} 👋`),
       h('p',{style:{opacity:.65,fontSize:16,margin:0}},t.subtitle),
       h('p',{style:{color:'var(--color-accent-2-400)',fontSize:14,fontWeight:600,margin:'6px 0 0'}},motiv)),
     finished?retainerCard:wearCard,
+    tipsSection,tipDlg,
     nextDays<=1&&h('div',{className:'fade-up card',style:{flexDirection:'row',alignItems:'center',gap:'var(--space-3)',padding:'var(--space-4) var(--space-5)',background:'color-mix(in srgb,var(--color-accent-2-800) 55%,transparent)',border:'1px solid var(--color-accent-2-600)'}},
       h('i',{className:'ph ph-bell-ringing',style:{fontSize:22,color:'var(--color-accent-2-300)',flex:'none'}}),
       h('p',{style:{margin:0,fontSize:14,flex:1}},h('strong',null,t.reminderTitle),' — ',t.reminderBody)),
