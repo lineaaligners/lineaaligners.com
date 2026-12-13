@@ -15,7 +15,7 @@ docs = {
  ("klientet","k-vb"):{"emri":"Vigan Begolli B.I.","lloji":"barnatore","nui":"800000002","aktiv":True},
  ("cilesimet","kompania"):{"emri":"Linea G.N. SH.P.K.","adresa":"Bajram Kelmendi, Pejë","nui":"800000003"},
  ("shitjet","s-1"):{"nr":2,"nui":"800000001","data":"2026-10-30","cmimi":3.39,"rabat":0,"sasia":5,"kanali":"barnatore","pagese":"paguar","bleresi":"Lipa Pharm","klientId":"k-lipa","krijuar":T,"cmimiBase":3.39,"items":[{"produktId":"retainer-tablets","emri":"Linea Retainer Tablets","sasia":5,"cmimi":3.39,"rabat":0,"kosto":1.94}]},
- ("shitjet","s-2"):{"nr":3,"nui":"800000002","data":"2026-11-07","cmimi":3.39,"rabat":0,"sasia":5,"kanali":"barnatore","pagese":"paguar","bleresi":"Vigan Begolli B.I.","krijuar":T,"cmimiBase":3.39},
+ ("shitjet","s-2"):{"nr":3,"nrOrigjinal":"005/2026","nui":"800000002","data":"2026-11-07","cmimi":3.39,"rabat":0,"sasia":5,"kanali":"barnatore","pagese":"paguar","bleresi":"Vigan Begolli B.I.","krijuar":T,"cmimiBase":3.39},
 }
 PW = "testpw"
 def handle(route, req):

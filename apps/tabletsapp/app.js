@@ -91,6 +91,7 @@ function receipts() {
   S.shitjet.forEach(s => { if (s.pagese === "paguar" && !S.pagesat.some(p => p.shitjeId === s.id)) out.push({ id: "legacy-" + s.id, shitjeId: s.id, klientId: s.klientId, shuma: saleCalc(s).bruto, data: s.data, metoda: "e vjetër", legacy: true }); });
   return out.sort((a, b) => (b.data || "").localeCompare(a.data || ""));
 }
+const nrS = s => !s ? "—" : s.nrOrigjinal || String(s.nr || "—").padStart(4, "0");
 const statusTag = st => st === "paguar" ? '<span class="tag ok">Paguar</span>' : st === "pjeserisht" ? '<span class="tag warn">Pjesërisht</span>' : '<span class="tag bad">Pa paguar</span>';
 const stock = pid => S.levizjet.filter(m => m.produktId === pid).reduce((a, m) => a + Number(m.sasia || 0), 0);
 /* Batch-et: çdo "hyrje" është një batch; daljet ndahen FEFO (skadenca e parë) ose FIFO kur s'ka skadencë */
@@ -208,7 +209,7 @@ function salesTable(list) {
   if (!list.length) return '<div class="empty">Ende nuk ka shitje</div>';
   return `<table class="tbl resp"><thead><tr><th>Fatura</th><th>Data</th><th>Klienti</th><th>Produktet</th><th class="r">Totali (me TVSH)</th><th class="r">Mbetur</th><th>Statusi</th></tr></thead><tbody>${list.map(s => {
     const c = saleCalc(s);
-    return `<tr class="click" onclick="UI.saleDetail('${esc(s.id)}')"><td class="first num">#${String(s.nr || "—").padStart(4, "0")}</td><td data-l="Data">${fmtD(s.data)}</td><td data-l="Klienti" class="strong">${esc(s.bleresi)}</td><td data-l="Produktet" class="muted">${s.items.length > 1 ? s.items.length + " produkte" : esc(s.items[0].emri)} · ${int(c.kuti)}</td><td data-l="Totali" class="r num strong">${eur(c.bruto)}</td><td data-l="Mbetur" class="r num">${c.mbetur > 0 ? `<span style="color:var(--orange)">${eur(c.mbetur)}</span>` : "—"}</td><td data-l="Statusi">${statusTag(c.statusi)}</td></tr>`;
+    return `<tr class="click" onclick="UI.saleDetail('${esc(s.id)}')"><td class="first num">#${nrS(s)}</td><td data-l="Data">${fmtD(s.data)}</td><td data-l="Klienti" class="strong">${esc(s.bleresi)}</td><td data-l="Produktet" class="muted">${s.items.length > 1 ? s.items.length + " produkte" : esc(s.items[0].emri)} · ${int(c.kuti)}</td><td data-l="Totali" class="r num strong">${eur(c.bruto)}</td><td data-l="Mbetur" class="r num">${c.mbetur > 0 ? `<span style="color:var(--orange)">${eur(c.mbetur)}</span>` : "—"}</td><td data-l="Statusi">${statusTag(c.statusi)}</td></tr>`;
   }).join("")}</tbody></table>`;
 }
 
@@ -217,7 +218,7 @@ P.shitjet = (arg) => {
   if (arg === "pa") f.st = "borxh";
   const list = S.shitjet.filter(s => {
     const c = saleCalc(s), q = f.q.toLowerCase();
-    if (q && !((s.bleresi || "").toLowerCase().includes(q) || String(s.nr || "").includes(q) || s.items.some(i => (i.emri || "").toLowerCase().includes(q)))) return false;
+    if (q && !((s.bleresi || "").toLowerCase().includes(q) || nrS(s).includes(q) || s.items.some(i => (i.emri || "").toLowerCase().includes(q)))) return false;
     if (f.st === "borxh" && c.mbetur <= 0) return false;
     if (f.st === "paguar" && c.statusi !== "paguar") return false;
     if (f.nga && s.data < f.nga) return false; if (f.deri && s.data > f.deri) return false; return true;
@@ -267,7 +268,7 @@ P.pagesat = () => {
   const list = receipts().filter(inRange), tot = list.reduce((a, p) => a + Number(p.shuma || 0), 0);
   const debt = S.shitjet.reduce((a, s) => a + saleCalc(s).mbetur, 0);
   return `<div class="page-hd"><div><div class="page-title">Pagesat</div><div class="page-sub">Arkëtuar: ${eur(tot)} · Borxh i hapur: ${eur(debt)}</div></div><div class="actions">${rangeSeg()}</div></div>
-  <div class="card">${list.length ? `<table class="tbl resp"><thead><tr><th>Data</th><th>Klienti</th><th>Fatura</th><th>Mënyra</th><th>Referenca</th><th class="r">Shuma</th></tr></thead><tbody>${list.map(p => { const s = sale(p.shitjeId); return `<tr class="click" onclick="UI.saleDetail('${esc(p.shitjeId)}')"><td class="first">${fmtD(p.data)}</td><td data-l="Klienti" class="strong">${esc(s?.bleresi || "—")}</td><td data-l="Fatura" class="num">#${String(s?.nr || "").padStart(4, "0")}</td><td data-l="Mënyra" class="muted">${esc({ banke: "Bankë", cash: "Cash", tjeter: "Tjetër" }[p.metoda] || p.metoda || "—")}</td><td data-l="Referenca" class="muted">${esc(p.referenca || "—")}</td><td data-l="Shuma" class="r num strong">${eur(p.shuma)}</td></tr>`; }).join("")}</tbody></table>` : '<div class="empty">Asnjë pagesë në këtë periudhë</div>'}</div>`;
+  <div class="card">${list.length ? `<table class="tbl resp"><thead><tr><th>Data</th><th>Klienti</th><th>Fatura</th><th>Mënyra</th><th>Referenca</th><th class="r">Shuma</th></tr></thead><tbody>${list.map(p => { const s = sale(p.shitjeId); return `<tr class="click" onclick="UI.saleDetail('${esc(p.shitjeId)}')"><td class="first">${fmtD(p.data)}</td><td data-l="Klienti" class="strong">${esc(s?.bleresi || "—")}</td><td data-l="Fatura" class="num">#${nrS(s)}</td><td data-l="Mënyra" class="muted">${esc({ banke: "Bankë", cash: "Cash", tjeter: "Tjetër" }[p.metoda] || p.metoda || "—")}</td><td data-l="Referenca" class="muted">${esc(p.referenca || "—")}</td><td data-l="Shuma" class="r num strong">${eur(p.shuma)}</td></tr>`; }).join("")}</tbody></table>` : '<div class="empty">Asnjë pagesë në këtë periudhë</div>'}</div>`;
 };
 const EXPCAT = { transport: "Transport", dogana: "Doganë / Shpedicion", qira: "Qira", marketing: "Marketing", pagese: "Paga", furnizim: "Furnizim", tjeter: "Tjetër" };
 P.shpenzimet = () => {
@@ -305,7 +306,7 @@ P.cilesimet = () => {
   <div class="grid g2">
   <div class="card"><div class="card-hd"><div><div class="card-title">Kompania</div><div class="card-sub">Shfaqet në çdo faturë</div></div></div><div class="card-bd"><div class="form">
    ${fld("c-emri", "Emri", k.emri)}${fld("c-nui", "NUI", k.nui)}${fld("c-adresa", "Adresa", k.adresa, "full")}${fld("c-tel", "Telefoni", k.telefoni)}${fld("c-email", "Email", k.email)}
-   ${fld("b-banka", "Banka", b.banka || "TEB")}${fld("b-llog", "Xhirollogaria", b.llogaria)}
+   ${fld("b-banka", "Banka", b.banka || "TEB")}${fld("b-llog", "Xhirollogaria", b.llogaria)}${fld("c-afati", "Afati i pagesës (ditë)", k.afati ?? 30, "", "number", 'min="0" step="1"')}
   </div><div style="margin-top:14px"><button class="btn btn-p" onclick="UI.saveCompany()">Ruaj</button></div></div></div>
   <div>
   <div class="card"><div class="card-hd"><div><div class="card-title">Përdoruesi në këtë pajisje</div><div class="card-sub">Shënohet në log-un e aktivitetit</div></div></div><div class="card-bd"><div class="fld"><input id="u-name" value="${esc(user() === "—" ? "" : user())}" placeholder="p.sh. Genis" onchange="try{localStorage.setItem('linea_user',this.value.trim())}catch(e){};UI.toast('U ruajt');renderNav()"></div></div></div>
@@ -357,7 +358,7 @@ const UI = {
     S.draft = s ? JSON.parse(JSON.stringify(s.items)).map(it => ({ ...it, cmimiMe: r2(it.cmimi * (1 + (it.tvsh ?? VAT) / 100)) }))
       : [newLine()];
     const k = s ? clientOf(s) : null;
-    openSheet(s ? `Ndrysho faturën #${String(s.nr).padStart(4, "0")}` : "Shitje e re", `
+    openSheet(s ? `Ndrysho faturën #${nrS(s)}` : "Shitje e re", `
      <div class="form" style="margin-bottom:18px">
       <div class="fld full"><label for="s-k">Klienti</label><input id="s-k" list="dl-k" value="${esc(s ? s.bleresi : "")}" placeholder="Zgjidh ose shkruaj emrin e klientit" autocomplete="off" oninput="UI.pickClient()"><datalist id="dl-k">${S.klientet.filter(x => x.aktiv !== false).map(x => `<option value="${esc(x.emri)}">`).join("")}</datalist><div class="hint" id="s-k-hint">${k ? "Klient ekzistues" + (k.nui ? " · NUI " + esc(k.nui) : "") : "Klient i ri krijohet automatikisht"}</div></div>
       ${fld("s-d", "Data", s ? s.data : today(), "", "date")}
@@ -448,7 +449,7 @@ const UI = {
   },
   delSale(id) {
     const s = sale(id);
-    openSheet("Fshi shitjen?", `<p class="muted" style="margin-bottom:14px">Fatura #${String(s.nr).padStart(4, "0")} (${esc(s.bleresi)}) fshihet bashkë me pagesat e saj dhe stoku kthehet. Një kopje ruhet në log.</p>${fld("del-pw", "Konfirmo me fjalëkalim", "", "", "password", 'autocomplete="current-password"')}`,
+    openSheet("Fshi shitjen?", `<p class="muted" style="margin-bottom:14px">Fatura #${nrS(s)} (${esc(s.bleresi)}) fshihet bashkë me pagesat e saj dhe stoku kthehet. Një kopje ruhet në log.</p>${fld("del-pw", "Konfirmo me fjalëkalim", "", "", "password", 'autocomplete="current-password"')}`,
       `<button class="btn btn-s" onclick="UI.close()">Anulo</button><button class="btn btn-d" onclick="UI.confirmDelSale(this,'${esc(id)}')">Fshi</button>`, "sm");
   },
   async confirmDelSale(btn, id) {
@@ -458,14 +459,14 @@ const UI = {
       const ops = [delOp("shitjet", id)];
       S.levizjet.filter(m => m.ref === id).forEach(m => ops.push(delOp("levizjet", m.id)));
       S.pagesat.filter(p => p.shitjeId === id).forEach(p => ops.push(delOp("pagesat", p.id)));
-      ops.push(logOp("fshirje", `Fatura #${String(s.nr).padStart(4, "0")}: ${s.bleresi}`, { shitja: strip(s), pagesat: S.pagesat.filter(p => p.shitjeId === id) }));
+      ops.push(logOp("fshirje", `Fatura #${nrS(s)}: ${s.bleresi}`, { shitja: strip(s), pagesat: S.pagesat.filter(p => p.shitjeId === id) }));
       await api.batch(ops); await UI.reload(); UI.close(); UI.toast("Shitja u fshi");
     });
   },
   saleDetail(id) {
     const s = sale(id); if (!s) return UI.toast("Shitja nuk u gjet");
     const c = saleCalc(s), pays = S.pagesat.filter(p => p.shitjeId === id);
-    openSheet(`Fatura #${String(s.nr).padStart(4, "0")}`, `
+    openSheet(`Fatura #${nrS(s)}`, `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px"><div><div class="strong" style="font-size:16px">${esc(s.bleresi)}</div><div class="muted">${fmtD(s.data)} · ${esc(s.kanali || "")}</div></div>${statusTag(c.statusi)}</div>
       <table class="tbl" style="margin:0 -20px;width:calc(100% + 40px)"><thead><tr><th>Produkti</th><th class="r">Sasia</th><th class="r">Çmimi neto</th><th class="r">Totali neto</th></tr></thead><tbody>${s.items.map(it => `<tr><td>${esc(it.emri)}${it.rabat ? ` <span class="tag warn">−${it.rabat}%</span>` : ""}</td><td class="r num">${int(it.sasia)}</td><td class="r num">${eur(it.cmimi)}</td><td class="r num">${eur(lineNet(it))}</td></tr>`).join("")}</tbody></table>
       <div class="sum"><div><span>Neto</span><span class="num">${eur(c.neto)}</span></div><div><span>TVSH 18%</span><span class="num">${eur(c.tvsh)}</span></div><div class="t"><span>Totali</span><span class="num">${eur(c.bruto)}</span></div><div><span>Paguar</span><span class="num">${eur(c.paguar)}</span></div><div class="strong" style="color:${c.mbetur > 0 ? "var(--orange)" : "var(--green)"}"><span>Mbetur</span><span class="num">${eur(c.mbetur)}</span></div></div>
@@ -488,7 +489,7 @@ const UI = {
       const ops = [];
       // regjistrim i vjetër "paguar" pa pagesa: s'ka nevojë; "pa-paguar" vjetër: kalon në model të ri
       ops.push(setOp("pagesat", uid("pg"), { shitjeId: id, klientId: s.klientId || "", shuma: amt, data: d, metoda: val("p-m"), referenca: val("p-ref"), shenime: val("p-not"), nga: user(), krijuar: Date.now() }));
-      ops.push(logOp("pagese", `Pagesë ${eur(amt)} për faturën #${String(s.nr).padStart(4, "0")} (${s.bleresi})`));
+      ops.push(logOp("pagese", `Pagesë ${eur(amt)} për faturën #${nrS(s)} (${s.bleresi})`));
       await api.batch(ops); await UI.reload(); UI.toast("Pagesa u regjistrua"); UI.saleDetail(id);
     });
   },
@@ -500,7 +501,7 @@ const UI = {
   },
   remind(id) {
     const s = sale(id), c = saleCalc(s), tel = (s.telefoni || clientOf(s)?.telefoni || "").replace(/[^0-9]/g, "");
-    const m = `Përshëndetje ${s.bleresi || ""},\n\nju kujtojmë për faturën #${String(s.nr).padStart(4, "0")} të datës ${fmtD(s.data)}:\n• Totali (me TVSH): ${eur(c.bruto)}\n• Paguar: ${eur(c.paguar)}\n• Mbetur për pagesë: ${eur(c.mbetur)}\n\nJu lutemi ta rregulloni pagesën${S.banka.llogaria ? ` në ${S.banka.banka || "TEB"} ${S.banka.llogaria}` : ""}. Faleminderit!\nLinea G.N. SH.P.K.`;
+    const m = `Përshëndetje ${s.bleresi || ""},\n\nju kujtojmë për faturën #${nrS(s)} të datës ${fmtD(s.data)}:\n• Totali (me TVSH): ${eur(c.bruto)}\n• Paguar: ${eur(c.paguar)}\n• Mbetur për pagesë: ${eur(c.mbetur)}\n\nJu lutemi ta rregulloni pagesën${S.banka.llogaria ? ` në ${S.banka.banka || "TEB"} ${S.banka.llogaria}` : ""}. Faleminderit!\nLinea G.N. SH.P.K.`;
     if (!confirm("Hap WhatsApp me këtë mesazh?\n\n" + m)) return;
     window.open("https://wa.me/" + tel + "?text=" + encodeURIComponent(m), "_blank", "noopener");
   },
@@ -508,33 +509,42 @@ const UI = {
   /* ---- invoice ---- */
   invoice(id) {
     const s = sale(id), c = saleCalc(s), k = S.kompania, b = S.banka, kl = clientOf(s) || {};
-    const html = `<div class="inv" id="inv"><div class="inv-top"><img src="${LOGO_DARK}" alt="Linea"><div><div class="inv-h">Faturë</div><div class="inv-meta">Nr. ${String(s.nr).padStart(4, "0")}<br>Data: ${fmtD(s.data)}</div></div></div>
-     <div class="inv-par"><div><small>Shitësi</small><b>${esc(k.emri || "Linea G.N. SH.P.K.")}</b>${esc(k.adresa || "")}<br>NUI: ${esc(k.nui || "")}<br>${esc(k.telefoni || "")}<br>${esc(k.email || "")}</div>
-     <div><small>Blerësi</small><b>${esc(s.bleresi)}</b>${s.nui || kl.nui ? "NUI: " + esc(s.nui || kl.nui) + "<br>" : ""}${kl.adresa || kl.qyteti ? esc([kl.adresa, kl.qyteti].filter(Boolean).join(", ")) + "<br>" : ""}${s.telefoni || kl.telefoni ? "Tel: " + esc(s.telefoni || kl.telefoni) : ""}</div></div>
-     <table><thead><tr><th>Përshkrimi</th><th style="text-align:right">Sasia</th><th style="text-align:right">Çmimi neto</th><th style="text-align:right">Rabat</th><th style="text-align:right">TVSH</th><th style="text-align:right">Neto</th></tr></thead><tbody>${s.items.map(it => `<tr><td><b>${esc(it.emri)}</b>${it.sku || prod(it.produktId)?.sku ? ` <span style="color:#86868b;font-size:11px">${esc(it.sku || prod(it.produktId)?.sku)}</span>` : ""}${prod(it.produktId)?.pershkrimi ? `<br><span style="color:#86868b;font-size:11.5px">${esc(prod(it.produktId).pershkrimi)}</span>` : ""}</td><td style="text-align:right">${int(it.sasia)}</td><td style="text-align:right">${eur(it.cmimi)}</td><td style="text-align:right">${it.rabat ? it.rabat + "%" : "—"}</td><td style="text-align:right">${it.tvsh ?? VAT}%</td><td style="text-align:right">${eur(lineNet(it))}</td></tr>`).join("")}</tbody></table>
-     <div class="tot"><div><span>Nëntotali (pa TVSH)</span><span>${eur(c.neto)}</span></div><div><span>TVSH 18%</span><span>${eur(c.tvsh)}</span></div><div class="g"><span>Totali me TVSH</span><span>${eur(c.bruto)}</span></div><div><span>Paguar</span><span>${eur(c.paguar)}</span></div><div><span><b>Mbetur</b></span><span><b>${eur(c.mbetur)}</b></span></div><div><span>Statusi</span><span>${c.statusi === "paguar" ? "Paguar" : c.statusi === "pjeserisht" ? "Pjesërisht paguar" : "Pa paguar"}</span></div></div>
-     ${b.llogaria ? `<div class="inv-bank"><b>Pagesa në llogari bankare</b><br>Banka: ${esc(b.banka || "TEB")} · Xhirollogaria: <b>${esc(b.llogaria)}</b><br>Përfituesi: ${esc(k.emri || "Linea G.N. SH.P.K.")}</div>` : ""}
-     <div class="inv-foot">Faleminderit për bashkëpunimin · ${esc(k.web || "lineaaligners.com")}</div></div>`;
-    openSheet("Fatura", `<div style="border:1px solid var(--line);border-radius:12px;overflow:auto">${html}</div>`,
+    const nr = nrS(s), afati = Number(k.afati ?? 30), due = addDays(s.data, afati);
+    const st = c.statusi === "paguar" ? ["Paguar", "ok"] : c.statusi === "pjeserisht" ? ["Pjesërisht paguar", "warn"] : ["Pa paguar", "bad"];
+    const vats = {}; s.items.forEach(it => { const r = it.tvsh ?? VAT; vats[r] = vats[r] || { baza: 0, tvsh: 0 }; vats[r].baza += lineNet(it); vats[r].tvsh += lineNet(it) * r / 100; });
+    const R = 'style="text-align:right"';
+    const html = `<div class="inv" id="inv">
+     <div class="inv-top"><div><img src="${LOGO_DARK}" alt="Linea"><div class="inv-co"><b>${esc(k.emri || "Linea G.N. SH.P.K.")}</b><br>${esc(k.adresa || "")}<br>NUI: ${esc(k.nui || "")} · Regjistruar për TVSH${k.telefoni ? "<br>Tel: " + esc(k.telefoni) : ""}${k.email ? "<br>" + esc(k.email) : ""}</div></div>
+      <div class="inv-right"><div class="inv-h">FATURË</div><div class="inv-nr">Nr. ${nr}</div>
+       <table class="inv-meta"><tr><td>Data e faturës</td><td>${fmtD(s.data)}</td></tr><tr><td>Afati i pagesës</td><td>${fmtD(due)}</td></tr><tr><td>Statusi</td><td><span class="inv-pill ${st[1]}">${st[0]}</span></td></tr></table></div></div>
+     <div class="inv-bill"><small>Faturuar për</small><b>${esc(s.bleresi)}</b>${[s.nui || kl.nui ? "NUI: " + esc(s.nui || kl.nui) : "", kl.adresa || kl.qyteti ? esc([kl.adresa, kl.qyteti].filter(Boolean).join(", ")) : "", s.telefoni || kl.telefoni ? "Tel: " + esc(s.telefoni || kl.telefoni) : "", kl.kontakti ? "Kontakti: " + esc(kl.kontakti) : ""].filter(Boolean).join("<br>")}</div>
+     <table class="inv-items"><thead><tr><th style="width:26px">#</th><th>Përshkrimi</th><th ${R}>Sasia</th><th ${R}>Çmimi pa TVSH</th><th ${R}>Rabat</th><th ${R}>TVSH</th><th ${R}>Vlera pa TVSH</th></tr></thead><tbody>${s.items.map((it, i) => { const sku = it.sku || prod(it.produktId)?.sku, ds = prod(it.produktId)?.pershkrimi; return `<tr><td class="inv-i">${i + 1}</td><td><b>${esc(it.emri)}</b>${sku ? `<span class="inv-sku">${esc(sku)}</span>` : ""}${ds ? `<div class="inv-desc">${esc(ds)}</div>` : ""}</td><td ${R}>${int(it.sasia)} copë</td><td ${R}>${eur(it.cmimi)}</td><td ${R}>${it.rabat ? it.rabat + "%" : "—"}</td><td ${R}>${it.tvsh ?? VAT}%</td><td ${R}><b>${eur(lineNet(it))}</b></td></tr>`; }).join("")}</tbody></table>
+     <div class="inv-sum"><div class="inv-pay">${b.llogaria ? `<small>Mënyra e pagesës</small><div>Transfer bankar: <b>${esc(b.banka || "TEB")}</b><br>Xhirollogaria: <b>${esc(b.llogaria)}</b><br>Përfituesi: ${esc(k.emri || "Linea G.N. SH.P.K.")}<br>Përshkrimi: Fatura nr. ${nr}</div>` : ""}<div class="inv-note">Pagesa brenda ${afati} ditëve nga data e faturës.</div>${c.statusi === "paguar" ? '<div class="inv-stamp">PAGUAR</div>' : ""}</div>
+      <div class="tot"><div><span>Vlera pa TVSH</span><span>${eur(c.neto)}</span></div>${Object.entries(vats).map(([r, v]) => `<div><span>TVSH ${r}%</span><span>${eur(v.tvsh)}</span></div>`).join("")}<div class="g"><span>Totali për pagesë</span><span>${eur(c.bruto)}</span></div>${c.paguar > 0 && c.mbetur > 0 ? `<div><span>Paguar deri tani</span><span>−${eur(c.paguar)}</span></div><div class="m"><span>Mbetur për pagesë</span><span>${eur(c.mbetur)}</span></div>` : ""}</div></div>
+     <div class="inv-sign"><div><span></span>Lëshoi</div><div><span></span>Pranoi</div></div>
+     <div class="inv-foot">${esc(k.emri || "Linea G.N. SH.P.K.")} · NUI ${esc(k.nui || "")} · ${esc(k.web || "lineaaligners.com")}<br>Faleminderit për bashkëpunimin!</div></div>`;
+    openSheet("Fatura #" + nr, `<div class="inv-wrap">${html}</div>`,
       `<button class="btn btn-s" style="margin-right:auto" onclick="UI.saleDetail('${esc(id)}')">← Kthehu</button><button class="btn btn-s" onclick="UI.print()">Printo</button><button class="btn btn-s" onclick="UI.pdf(this,'${esc(id)}')">Shkarko PDF</button><button class="btn btn-wa" onclick="UI.sendInv(this,'${esc(id)}')">WhatsApp</button>`, "lg");
   },
   print() { const a = $("print-area"); a.innerHTML = $("inv").outerHTML; a.style.display = "block"; window.print(); setTimeout(() => { a.style.display = "none"; a.innerHTML = ""; }, 500); },
   async makePdf() {
     if (!window.jspdf) await Promise.all(["https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js", "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"].map(src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); })));
     const wrap = document.createElement("div"); wrap.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff";
-    wrap.innerHTML = $("inv").outerHTML; wrap.firstChild.style.width = "794px"; wrap.firstChild.style.padding = "48px"; document.body.appendChild(wrap);
+    wrap.innerHTML = $("inv").outerHTML; wrap.firstChild.style.width = "794px"; wrap.firstChild.style.minHeight = "1123px"; wrap.firstChild.style.padding = "52px 56px"; document.body.appendChild(wrap);
     try {
       await Promise.all([...wrap.querySelectorAll("img")].map(i => i.complete ? 0 : new Promise(r => i.onload = i.onerror = r)));
       const cv = await html2canvas(wrap.firstChild, { scale: 2, backgroundColor: "#fff" });
       const pdf = new jspdf.jsPDF({ unit: "mm", format: "a4" }); const w = 210, h = cv.height * w / cv.width;
-      pdf.addImage(cv.toDataURL("image/jpeg", .95), "JPEG", 0, 0, w, Math.min(h, 297)); return pdf.output("blob");
+      const pagePx = Math.floor(cv.width * 297 / w); let y = 0;
+      while (y < cv.height) { const sh = Math.min(pagePx, cv.height - y), part = document.createElement("canvas"); part.width = cv.width; part.height = sh; const cx = part.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, part.width, sh); cx.drawImage(cv, 0, y, cv.width, sh, 0, 0, cv.width, sh); if (y) pdf.addPage(); pdf.addImage(part.toDataURL("image/jpeg", .95), "JPEG", 0, 0, w, sh * w / cv.width); y += sh; }
+      return pdf.output("blob");
     } finally { wrap.remove(); }
   },
-  pdfName(id) { const s = sale(id); return "Fature-" + String(s.nr).padStart(4, "0") + "-" + (slug(s.bleresi) || "Linea") + ".pdf"; },
+  pdfName(id) { const s = sale(id); return "Fature-" + nrS(s).replace(/\//g, "-") + "-" + (slug(s.bleresi) || "Linea") + ".pdf"; },
   async pdf(btn, id) { await busy(btn, async () => { const b = await UI.makePdf(); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href = u; a.download = UI.pdfName(id); a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); }); },
   async sendInv(btn, id) {
     const s = sale(id), c = saleCalc(s);
-    const msg = `Përshëndetje ${s.bleresi}, ju dërgojmë faturën #${String(s.nr).padStart(4, "0")}: ${eur(c.bruto)} me TVSH.${S.banka.llogaria ? ` Pagesa: ${S.banka.banka || "TEB"} ${S.banka.llogaria}.` : ""} Faleminderit!`;
+    const msg = `Përshëndetje ${s.bleresi}, ju dërgojmë faturën #${nrS(s)}: ${eur(c.bruto)} me TVSH.${S.banka.llogaria ? ` Pagesa: ${S.banka.banka || "TEB"} ${S.banka.llogaria}.` : ""} Faleminderit!`;
     await busy(btn, async () => {
       const blob = await UI.makePdf(), file = new File([blob], UI.pdfName(id), { type: "application/pdf" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: msg }); } catch (e) { if (e.name !== "AbortError") throw e; } }
@@ -551,7 +561,7 @@ const UI = {
       <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px"><div class="kpi"><div class="kpi-l">Blerje totale</div><div class="kpi-v" style="font-size:18px">${eur(tot)}</div></div><div class="kpi"><div class="kpi-l">Fatura</div><div class="kpi-v" style="font-size:18px">${ss.length}</div></div><div class="kpi"><div class="kpi-l">Borxhi</div><div class="kpi-v" style="font-size:18px;color:${bal > 0 ? "var(--orange)" : "inherit"}">${eur(bal)}</div></div></div>
       <dl class="dl">${[["Lloji", k.lloji], ["Kontakti", k.kontakti], ["Telefoni", k.telefoni], ["Email", k.email], ["Adresa", k.adresa], ["Qyteti", k.qyteti], ["NUI", k.nui], ["Shënime", k.shenime]].filter(x => x[1]).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("") || '<dt class="muted">Pa të dhëna kontakti</dt><dd></dd>'}</dl>
       <div class="card-title" style="margin:20px 0 6px">Faturat</div><div style="margin:0 -20px">${salesTable(ss)}</div>
-      <div class="card-title" style="margin:16px 0 6px">Pagesat</div>${pays.length ? pays.map(p => `<div class="list-row" style="padding:8px 0"><div class="grow">${fmtD(p.data)} <span class="muted small">fatura #${String(sale(p.shitjeId)?.nr || "").padStart(4, "0")}</span></div><b class="num">${eur(p.shuma)}</b></div>`).join("") : '<div class="muted small">Asnjë pagesë e regjistruar veçmas</div>'}`,
+      <div class="card-title" style="margin:16px 0 6px">Pagesat</div>${pays.length ? pays.map(p => `<div class="list-row" style="padding:8px 0"><div class="grow">${fmtD(p.data)} <span class="muted small">fatura #${nrS(sale(p.shitjeId))}</span></div><b class="num">${eur(p.shuma)}</b></div>`).join("") : '<div class="muted small">Asnjë pagesë e regjistruar veçmas</div>'}`,
       `<button class="btn btn-s" style="margin-right:auto" onclick="UI.editClient('${esc(k.id)}')">Ndrysho</button>${k.telefoni ? `<a class="btn btn-s" href="tel:${esc(k.telefoni)}">Thirr</a>` : ""}<button class="btn btn-p" onclick="UI.close();UI.newSale();setTimeout(()=>{$('s-k').value=${esc(JSON.stringify(k.emri))};UI.pickClient()},30)">Shitje e re</button>`, "lg");
   },
   editClient(id) {
@@ -660,7 +670,7 @@ const UI = {
 
   /* ---- settings ---- */
   async saveCompany() {
-    const k = { emri: val("c-emri"), nui: val("c-nui"), adresa: val("c-adresa"), telefoni: val("c-tel"), email: val("c-email"), web: S.kompania.web || "lineaaligners.com" };
+    const k = { emri: val("c-emri"), nui: val("c-nui"), adresa: val("c-adresa"), telefoni: val("c-tel"), email: val("c-email"), web: S.kompania.web || "lineaaligners.com", afati: parseInt(val("c-afati")) >= 0 ? parseInt(val("c-afati")) : 30 };
     const b = { banka: val("b-banka") || "TEB", llogaria: val("b-llog") };
     await api.batch([setOp("cilesimet", "kompania", k), setOp("stoku", "banka", b), logOp("editim", "Të dhënat e kompanisë")]); S.kompania = k; S.banka = b; UI.toast("U ruajt");
   },
