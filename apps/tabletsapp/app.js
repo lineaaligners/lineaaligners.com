@@ -426,9 +426,9 @@ const UI = {
       const ops = [];
       let k = S.klientet.find(x => x.emri === emri);
       if (!k) { k = { id: "k-" + (slug(emri) || "x") + "-" + Date.now().toString(36), emri, lloji: val("s-kan"), aktiv: true, krijuar: Date.now() }; ops.push(setOp("klientet", k.id, strip(k))); }
-      const nr = old ? old.nr : await api.next("fatura");
+      const yr = data.slice(0, 4), nr = old ? old.nr : await api.next("fatura-" + yr), nrOrig = old ? old.nrOrigjinal : String(nr).padStart(3, "0") + "/" + yr;
       const sid = old ? old.id : "s-" + Date.now();
-      const rec = { ...(old ? strip(old) : {}), nr, data, klientId: k.id, bleresi: k.emri, nui: k.nui || "", telefoni: k.telefoni || "", kanali: val("s-kan"), items, shenime: val("s-sh"), krijuar: old ? old.krijuar : Date.now(), ndryshuar: old ? Date.now() : undefined };
+      const rec = { ...(old ? strip(old) : {}), nr, ...(nrOrig ? { nrOrigjinal: nrOrig } : {}), data, klientId: k.id, bleresi: k.emri, nui: k.nui || "", telefoni: k.telefoni || "", kanali: val("s-kan"), items, shenime: val("s-sh"), krijuar: old ? old.krijuar : Date.now(), ndryshuar: old ? Date.now() : undefined };
       // fushat e vjetra mbahen të sakta për kompatibilitet
       rec.sasia = items.reduce((a, it) => a + it.sasia, 0); rec.cmimi = items.length === 1 ? r4(items[0].cmimi * (1 - items[0].rabat / 100)) : null; rec.cmimiBase = items.length === 1 ? items[0].cmimi : null; rec.rabat = items.length === 1 ? items[0].rabat : 0;
       delete rec.ndryshuar; if (old) rec.ndryshuar = Date.now();
@@ -441,7 +441,7 @@ const UI = {
         if (amt > 0) ops.push(setOp("pagesat", uid("pg"), { shitjeId: sid, klientId: k.id, shuma: amt, data, metoda: "", krijuar: Date.now() }));
         rec.pagese = pay === "plote" ? "paguar" : "pa-paguar";
       }
-      ops.push(logOp(old ? "editim" : "shtim", `Fatura #${String(nr).padStart(4, "0")}: ${k.emri} — ${rec.sasia} copë`, old ? strip(old) : null));
+      ops.push(logOp(old ? "editim" : "shtim", `Fatura ${nrOrig || nr}: ${k.emri} — ${rec.sasia} copë`, old ? strip(old) : null));
       await api.batch(ops);
       await UI.reload(); UI.close(); UI.toast(old ? "Shitja u përditësua" : "Shitja u regjistrua");
       UI.saleDetail(sid);
@@ -517,7 +517,7 @@ const UI = {
      <div class="inv-top"><div><img src="${LOGO_DARK}" alt="Linea"><div class="inv-co"><b>${esc(k.emri || "Linea G.N. SH.P.K.")}</b><br>${esc(k.adresa || "")}<br>NUI: ${esc(k.nui || "")} · Regjistruar për TVSH${k.telefoni ? "<br>Tel: " + esc(k.telefoni) : ""}${k.email ? "<br>" + esc(k.email) : ""}</div></div>
       <div class="inv-right"><div class="inv-h">FATURË</div><div class="inv-nr">Nr. ${nr}</div>
        <table class="inv-meta"><tr><td>Data e faturës</td><td>${fmtD(s.data)}</td></tr><tr><td>Afati i pagesës</td><td>${fmtD(due)}</td></tr><tr><td>Statusi</td><td><span class="inv-pill ${st[1]}">${st[0]}</span></td></tr></table></div></div>
-     <div class="inv-bill"><small>Faturuar për</small><b>${esc(s.bleresi)}</b>${[s.nui || kl.nui ? "NUI: " + esc(s.nui || kl.nui) : "", kl.adresa || kl.qyteti ? esc([kl.adresa, kl.qyteti].filter(Boolean).join(", ")) : "", s.telefoni || kl.telefoni ? "Tel: " + esc(s.telefoni || kl.telefoni) : "", kl.kontakti ? "Kontakti: " + esc(kl.kontakti) : ""].filter(Boolean).join("<br>")}</div>
+     <div class="inv-bill"><small>Faturuar për</small><b>${esc(s.bleresi)}</b>${[s.nui || kl.nui ? "NUI: " + esc(s.nui || kl.nui) : "", kl.adresa || kl.qyteti ? esc([kl.adresa, kl.qyteti && !(kl.adresa || "").includes(kl.qyteti) ? kl.qyteti : ""].filter(Boolean).join(", ")) : "", s.telefoni || kl.telefoni ? "Tel: " + esc(s.telefoni || kl.telefoni) : "", kl.kontakti ? "Kontakti: " + esc(kl.kontakti) : ""].filter(Boolean).join("<br>")}</div>
      <table class="inv-items"><thead><tr><th style="width:26px">#</th><th>Përshkrimi</th><th ${R}>Sasia</th><th ${R}>Çmimi pa TVSH</th><th ${R}>Rabat</th><th ${R}>TVSH</th><th ${R}>Vlera pa TVSH</th></tr></thead><tbody>${s.items.map((it, i) => { const sku = it.sku || prod(it.produktId)?.sku, ds = prod(it.produktId)?.pershkrimi; return `<tr><td class="inv-i">${i + 1}</td><td><b>${esc(it.emri)}</b>${sku ? `<span class="inv-sku">${esc(sku)}</span>` : ""}${ds ? `<div class="inv-desc">${esc(ds)}</div>` : ""}</td><td ${R}>${int(it.sasia)} copë</td><td ${R}>${eur(it.cmimi)}</td><td ${R}>${it.rabat ? it.rabat + "%" : "—"}</td><td ${R}>${it.tvsh ?? VAT}%</td><td ${R}><b>${eur(lineNet(it))}</b></td></tr>`; }).join("")}</tbody></table>
      <div class="inv-sum"><div class="inv-pay">${b.llogaria ? `<small>Mënyra e pagesës</small><div>Transfer bankar: <b>${esc(b.banka || "TEB")}</b><br>Xhirollogaria: <b>${esc(b.llogaria)}</b><br>Përfituesi: ${esc(k.emri || "Linea G.N. SH.P.K.")}<br>Përshkrimi: Fatura nr. ${nr}</div>` : ""}<div class="inv-note">Pagesa brenda ${afati} ditëve nga data e faturës.</div>${c.statusi === "paguar" ? '<div class="inv-stamp">PAGUAR</div>' : ""}</div>
       <div class="tot"><div><span>Vlera pa TVSH</span><span>${eur(c.neto)}</span></div>${Object.entries(vats).map(([r, v]) => `<div><span>TVSH ${r}%</span><span>${eur(v.tvsh)}</span></div>`).join("")}<div class="g"><span>Totali për pagesë</span><span>${eur(c.bruto)}</span></div>${c.paguar > 0 && c.mbetur > 0 ? `<div><span>Paguar deri tani</span><span>−${eur(c.paguar)}</span></div><div class="m"><span>Mbetur për pagesë</span><span>${eur(c.mbetur)}</span></div>` : ""}</div></div>
@@ -703,7 +703,7 @@ window.UI = UI; window.S = S; window.$ = $; window.renderNav = renderNav;
 /* ---------- boot ---------- */
 /* Logo origjinal (/logo.svg, i bardhë) ngjyroset në vjollcën Linea për faturë */
 let LOGO_DARK = "/logo.svg";
-fetch("/logo.svg").then(r => r.text()).then(t => { LOGO_DARK = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(t.replace(/#ffffff/gi, "#4E4F9E")); }).catch(() => { });
+fetch("/logo.svg").then(r => r.text()).then(t => { LOGO_DARK = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(t.replace(/#ffffff/gi, "#4E4F9E").replace(/<\?xml[^>]*>/, "").replace(/\swidth="[^"]*"\s*height="[^"]*"/, ' width="333" height="212" preserveAspectRatio="xMinYMid meet"')); }).catch(() => { });
 async function gate() {
   if (pw() && await rpc("tablets_check", { p_pw: pw() }).catch(() => false)) return;
   $("loader").style.display = "none"; $("gate").style.display = "flex"; $("gate-pw").focus();

@@ -6,7 +6,7 @@ T = 1793300000000
 docs = {
  ("stoku","config"):{"batch":"Batch 1","kosto":1.94,"total":1080,"target":100},
  ("stoku","banka"):{"banka":"TEB","llogaria":"XK00-0000-0000-0000-0000"},
- ("counters","fatura"):{"nr":3},
+ ("counters","fatura"):{"nr":3}, ("counters","fatura-2026"):{"nr":5},
  ("produktet","retainer-tablets"):{"emri":"Linea Retainer Tablets","sku":"LRT-30","kategoria":"Kujdes për aparate","pershkrimi":"Tableta eferveshente antibakteriale, 30 copë / kuti","kosto":1.94,"cmimiShumice":4.0,"cmimiPakice":4.5,"tvsh":18,"stokMin":100,"aktiv":True,"krijuar":T},
  ("levizjet","mv-init-batch1"):{"produktId":"retainer-tablets","tipi":"hyrje","sasia":1080,"kosto":1.94,"data":"2026-10-30","shenime":"Batch 1","krijuar":T},
  ("levizjet","mv-s-1"):{"produktId":"retainer-tablets","tipi":"shitje","sasia":-5,"data":"2026-10-30","ref":"s-1","krijuar":T},
@@ -67,7 +67,7 @@ with sync_playwright() as p:
             print("sum:", pg.inner_text("#sum").replace("\n"," | "))
             pg.screenshot(path="/tmp/shots-desk-newsale.png")
             pg.click(".sheet-ft >> text=Regjistro shitjen"); pg.wait_for_timeout(400)
-            print("detail:", pg.inner_text(".sheet-bd")[:400].replace("\n"," | "))
+            print("title:", pg.inner_text(".sheet-title")); print("detail:", pg.inner_text(".sheet-bd")[:400].replace("\n"," | "))
             pg.screenshot(path="/tmp/shots-desk-detail.png")
             pg.click(".sheet-ft >> text=Regjistro pagesë"); pg.fill("#p-sh","100"); pg.click(".sheet-ft >> text=Ruaj"); pg.wait_for_timeout(200)
             print("overpay toast:", pg.inner_text("#toast"))
